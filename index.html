@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#102f29" />
-  <title>Mrs. Claus’s Roguelike MATCH THREE</title>
+  <title>MRS. CLAUS'S DUNGEON MATCH</title>
   <link rel="preload" href="assets/fonts/DejaVuSansMono.woff" as="font" type="font/woff" crossorigin />
   <style>
 @font-face {
@@ -101,13 +101,7 @@ button { font: inherit; }
 }
 .restart-actions { display: grid; gap: 8px; }
 #restart-dialog,
-#help-dialog {
-  width: min(calc(100% - 32px), 330px);
-  color: var(--text);
-}
-#restart-dialog::backdrop, #help-dialog::backdrop { background: #000b; }
-#help-dialog p { text-align: left; font-size: 14px; line-height: 1.5; }
-#help-dialog button + button, #help-dialog form { margin-top: 6px; }
+#restart-dialog::backdrop { background: #000b; }
 .icon-guide { display: grid; grid-template-columns: 2.6em 1fr; gap: 7px 8px; text-align: left; font-size: 13px; }
 .icon-guide dt { display: grid; place-items: center; font-size: 16px; font-weight: 700; }
 .icon-guide dd { margin: 0; }
@@ -474,13 +468,60 @@ button { font: inherit; }
 .secondary-stats { gap: clamp(4px, 1.4vw, 8px); font-size: clamp(8px, 2.3vw, 12px); }
 .cookie-counter { white-space: nowrap; }
 @media (orientation:landscape) and (max-height:540px) { .key-stack { height:60px; } }
+
+/* Approved four-panel Help; scoped to the existing dialog. */
+#help-dialog{--pine:#144636;--prompt:#0e271f;--ivory:#f2e8d2;--muted:#b8c7b4;--tile:#344d3c;--mint:#69dfa2;--gold:#f0b83f;--magic:#a56beb;--health:#d93450;--moves:#e67a45;--cookie:#d7ae75;font:400 13px/1.5 "Dungeon DejaVu";color:var(--ivory)}
+#help-dialog [hidden]{display:none!important}
+#help-dialog button{font:inherit;color:var(--ivory);background:#1d623f;border:1px solid #527a59;border-radius:7px;min-height:44px;padding:7px 10px;cursor:pointer;touch-action:manipulation}
+#help-dialog button:focus-visible{outline:3px solid var(--ivory);outline-offset:2px}
+#help-dialog button:disabled{opacity:.35;cursor:default}
+#help-dialog p{margin:0 0 12px}
+#help-dialog p:last-child{margin-bottom:0}
+#help-dialog{padding:0;border:1px solid #527a59;border-radius:12px;color:var(--ivory);background:var(--pine);width:calc(100% - 48px);max-width:500px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:hidden}
+#help-dialog::backdrop{background:rgba(4,17,13,.8)}
+#help-dialog .help-frame{display:flex;flex-direction:column;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px)}
+#help-dialog .guide-header{padding:15px 22px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;background:var(--prompt)}
+#help-dialog #page-count{font-size:10px;color:var(--muted);margin:0 0 2px}
+#help-dialog #guide-title{font-size:16px;line-height:1.3;margin:0;font-weight:400}
+#help-dialog #close-help{background:transparent;padding:7px 9px;flex:none;font-size:11px}
+#help-dialog #help-body{padding:18px 22px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0;max-height:610px;scrollbar-color:#527a59 var(--pine)}
+#help-dialog .help-page{margin:0;min-width:0}
+#help-dialog h3{font-size:14px;line-height:1.3;margin:18px 0 9px;font-weight:400;color:var(--gold)}
+#help-dialog .story-title{margin-top:0;font-size:18px}
+#help-dialog strong{font-weight:400;color:#fff1d9}
+#help-dialog .guide-row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:13px;align-items:center;margin-bottom:16px}
+#help-dialog .guide-row h3{margin:0 0 4px;font-size:13px}
+#help-dialog .guide-row p{margin:0;line-height:1.45}
+#help-dialog .sample{position:relative;width:58px;height:58px;display:grid;place-items:center;background:var(--tile);border-radius:3px;font:400 33px/1 "Dungeon DejaVu";font-synthesis:none;font-variant-emoji:text;flex:none}
+#help-dialog .hero-sample{color:var(--ivory);background:#344d3c}
+#help-dialog .santa-sample{color:#1b2d25;background:var(--gold);border:2px solid var(--ivory)}
+#help-dialog .enemy{background:var(--mint);color:var(--prompt)}
+#help-dialog .enemy-letter{font-size:37px;transform:translateY(-1px)}
+#help-dialog .warrior .enemy-letter{font-size:44px}
+#help-dialog .enemy-hp{position:absolute;right:3px;bottom:2px;font-size:12px;line-height:1;color:var(--prompt)}
+#help-dialog .moves{color:var(--moves)}
+#help-dialog .health{color:var(--health);font-size:31px}
+#help-dialog .magic{color:var(--magic);font-size:38px}
+#help-dialog .cookies{color:var(--cookie);font-size:31px}
+#help-dialog .summoning{color:var(--mint);font-size:38px}
+#help-dialog .key{color:#1b2d25;background:var(--gold);border:2px solid var(--ivory)}
+#help-dialog .present{color:var(--health);background:#fff;font-size:36px}
+#help-dialog .passage{background:var(--prompt);border:1px solid var(--gold);color:var(--gold);padding-bottom:10px}
+#help-dialog .up{border-color:#9abdb3;color:#b4d7ce}
+#help-dialog .passage small{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;line-height:1}
+#help-dialog .callout{margin:18px 0 0;padding:12px;background:var(--prompt);border-radius:7px;font-size:12px;line-height:1.5;color:var(--muted)}
+#help-dialog .warning{color:#ffae90}
+#help-dialog .guide-footer{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;padding:8px;background:var(--prompt)}
+#help-dialog .guide-footer>button{font-size:11px;min-width:100px;padding-inline:8px}
+@media(max-height:650px){#help-dialog{font-size:12px}#help-dialog #help-body{padding:12px 20px}#help-dialog .guide-row{margin-bottom:12px;grid-template-columns:52px minmax(0,1fr);gap:11px}#help-dialog .sample{width:52px;height:52px}#help-dialog .guide-header{padding:10px 20px}#help-dialog .callout{margin-top:12px;padding:10px}}
+@media(prefers-reduced-motion:no-preference){#help-dialog button{transition:background-color .15s}}
   </style>
 </head>
 <body class="font-loading">
   <p id="font-status" role="status">Loading game font…</p>
   <main id="app">
     <header class="hud top-hud">
-      <div class="game-title"><span>Mrs. Claus’s Roguelike</span><span>MATCH THREE</span></div>
+      <div class="game-title"><span>MRS. CLAUS'S</span><span>DUNGEON MATCH</span></div>
       <div class="header-actions">
         <button id="show-help" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
         <button id="new-game" type="button">New game</button>
@@ -545,7 +586,7 @@ button { font: inherit; }
       <div id="spell-panel" class="results hidden" role="dialog" aria-modal="true" aria-label="Choose a spell"></div>
     </section>
 
-    <footer class="hud bottom-hud"><div id="version">Reset 4.12</div></footer>
+    <footer class="hud bottom-hud"><div id="version">Reset 4.13 · Mobile only</div></footer>
   </main>
   <dialog id="restart-dialog" class="results-panel" aria-labelledby="restart-title" aria-describedby="restart-message">
     <h2 id="restart-title">New game</h2>
@@ -555,33 +596,46 @@ button { font: inherit; }
       <button value="restart">Start new game</button>
     </form>
   </dialog>
-  <dialog id="help-dialog" class="results-panel" aria-labelledby="help-title">
-    <h2 id="help-title" tabindex="-1">How to play</h2>
-    <section id="help-rules">
-      <p>Swipe from a tile toward a neighbor to swap resources. Match three or more in a row or column. A successful match moves your hero in the swipe direction, or attacks if a monster is in the way.</p>
-      <p>Find the key and reach the exit. On the final level, rescue Santa and bring him to the exit. The key and Santa are revealed from one tile away. Red tiles warn of damage on your next move.</p>
-      <p>When Magic reaches 5/5, tap its icon to choose a spell.</p>
-      <button id="show-icon-guide" type="button">Resources &amp; icons →</button>
+  <dialog id="help-dialog" aria-labelledby="guide-title">
+  <div class="help-frame">
+   <header class="guide-header"><div><p id="page-count" aria-live="polite" aria-atomic="true">1 / 4</p><h2 id="guide-title">Story &amp; how to play</h2></div><button type="button" id="close-help" aria-label="Close help">Close</button></header>
+   <div id="help-body">
+    <section class="help-page" aria-label="Story and how to play">
+     <h3 class="story-title">Santa’s been kidnapped!</h3>
+     <p>You were halfway through your Christmas baking when Santa was taken to the Gingerbread Dungeon. Now you’re off to rescue him, armed with your <strong>melee spatula</strong> and an unpredictable magical cookbook.</p>
+     <p>The cookbook holds five spells—but you never know which two it will offer.</p>
+     <h3>How to play</h3>
+     <p>Swipe a resource toward a neighboring tile to swap them. Match three or more in a horizontal or vertical line.</p>
+     <p>A successful match moves Mrs. Claus one tile in your swipe direction—or attacks the enemy blocking her way. You can swipe diagonally, too.</p>
+     <p class="callout">Find the keys. Rescue Santa. Reach the exit.</p>
     </section>
-    <section id="help-icons" hidden>
-      <dl class="icon-guide">
-        <dt><span data-resource="food" aria-hidden="true"></span></dt><dd><strong>Turns.</strong> Refill your remaining turns. Every successful swipe spends one turn.</dd>
-        <dt><span data-resource="health" aria-hidden="true"></span></dt><dd><strong>Health.</strong> Recover lost health, up to 9.</dd>
-        <dt><span data-resource="bombs" aria-hidden="true"></span></dt><dd><strong>Magic.</strong> Tap the Magic icon at 5/5 to pick a spell.</dd>
-        <dt><span data-resource="gold" aria-hidden="true"></span></dt><dd><strong>Cookies.</strong> Earn 10 points per cookie collected across all levels, including cookies beyond the inventory cap. The HUD shows your total collected.</dd>
-        <dt><span data-resource="monster" aria-hidden="true"></span></dt><dd><strong>Summoning.</strong> Matches of three, four, or five earn 1, 2, or 5 summon points. Every two points summon a level-appropriate monster after your move.</dd>
-        <dt aria-hidden="true">@</dt><dd><strong>Hero.</strong> Your position on the board.</dd>
-        <dt aria-hidden="true"><span data-glyph="guard"></span> / <span data-glyph="warrior"></span></dt><dd><strong>Guard / Warrior.</strong> The number at the bottom right shows remaining HP. Both types use teal tiles. Warriors have a larger character. Hunting enemy tiles turn red. Both types start with 1–3 HP on level 1, 2–4 on level 2, and 3–5 on level 3. Guards attack cardinally. Warriors also attack diagonally through open space.</dd>
-        <dt aria-hidden="true"><span data-glyph="key"></span> / <span data-glyph="santa"></span></dt><dd><strong>Key / Santa.</strong> Collect the objective before taking the exit.</dd>
-        <dt><span data-glyph="present" aria-hidden="true"></span></dt><dd><strong>Present.</strong> Optional bonus worth 500 points per present collected after it’s revealed.</dd>
-        <dt><span data-glyph="entrance" aria-hidden="true"></span></dt><dd><strong>Enter / Up.</strong> Your entrance to this level.</dd>
-        <dt><span data-glyph="exit" aria-hidden="true"></span></dt><dd><strong>Down / Exit.</strong> Reach it with the key or Santa.</dd>
-        <dt><span data-glyph="attack" aria-hidden="true"></span></dt><dd><strong>Attack.</strong> Damage dealt when you strike a monster, including a usable cascade bonus.</dd>
-      </dl>
-      <button id="show-help-rules" type="button">← How to play</button>
+    <section class="help-page" aria-label="Characters" hidden>
+     <div class="guide-row"><div class="sample hero-sample" aria-hidden="true">@</div><div><h3>Mrs. Claus</h3><p>That’s you! Your melee spatula starts with <strong>2 Attack</strong>. Cascades can boost your attack for that turn.</p></div></div>
+     <div class="guide-row"><div class="sample santa-sample" aria-hidden="true">S</div><div><h3>Santa</h3><p>Find him on Level 3, then bring him to the exit.</p></div></div>
+     <div class="guide-row"><div class="sample enemy guard" aria-hidden="true"><span class="enemy-letter">⚉</span><span class="enemy-hp">2</span></div><div><h3>Guard</h3><p>Attacks above, below, left, and right.</p></div></div>
+     <div class="guide-row"><div class="sample enemy warrior" aria-hidden="true"><span class="enemy-letter">⚉</span><span class="enemy-hp">4</span></div><div><h3>Warrior</h3><p>Attacks all eight surrounding tiles, including diagonals.</p></div></div>
+     <p class="callout">Small numbers show enemy HP. Red enemy tiles mean they’re hunting you. Red floor tiles warn of enemy attacks. Walls block attacks around corners.</p>
     </section>
-    <form method="dialog"><button type="submit">Back to game</button></form>
-  </dialog>
+    <section class="help-page" aria-label="Matchable resources" hidden>
+     <div class="guide-row"><div class="sample moves" aria-hidden="true">⚡︎</div><div><h3>Moves</h3><p>Gain more moves. Every successful swipe spends one. Run out and your adventure ends.</p></div></div>
+     <div class="guide-row"><div class="sample health" aria-hidden="true">♥︎</div><div><h3>Health</h3><p>Recover health, up to 9.</p></div></div>
+     <div class="guide-row"><div class="sample magic" aria-hidden="true">✦</div><div><h3>Magic</h3><p>At <strong>5/5</strong>, tap Magic. Your cookbook offers <strong>two random spells from its five spells</strong>. Choose one to cast.</p></div></div>
+     <div class="guide-row"><div class="sample cookies" aria-hidden="true">◉</div><div><h3>Cookies</h3><p>Earn 10 points per cookie collected.</p></div></div>
+     <div class="guide-row"><div class="sample summoning" aria-hidden="true">✻</div><div><h3>Summoning</h3><p>These matches summon more enemies. Match carefully!</p></div></div>
+     <p class="callout">Falling resources can create extra matches called <strong>cascades</strong>.</p>
+    </section>
+    <section class="help-page" aria-label="Objectives and exits" hidden>
+     <div class="guide-row"><div class="sample key" aria-hidden="true">ĸ</div><div><h3>Keys</h3><p>Collect the key on Levels 1 and 2 to use the downstairs exit.</p></div></div>
+     <div class="guide-row"><div class="sample santa-sample" aria-hidden="true">S</div><div><h3>Rescue Santa</h3><p>On Level 3, find Santa and reach the final exit together.</p></div></div>
+     <div class="guide-row"><div class="sample present" aria-hidden="true">▨</div><div><h3>Presents</h3><p>Optional treasure worth <strong>500 points each</strong>. Collecting one means taking an extra risk!</p></div></div>
+     <div class="guide-row"><div class="sample passage up" aria-hidden="true">&lt;<small>UP</small></div><div><h3>Entrance / upstairs</h3><p>Where you entered. You can’t return to the previous level.</p></div></div>
+     <div class="guide-row"><div class="sample passage down" aria-hidden="true">&gt;<small>EXIT</small></div><div><h3>Downstairs / exit</h3><p>Your way forward once you have the key—or Santa.</p></div></div>
+     <p class="callout warning"><strong>Watch out!</strong> Collecting a key or rescuing Santa sounds the alarm. All enemies begin hunting you.</p>
+    </section>
+   </div>
+   <footer class="guide-footer"><button type="button" id="back">← Previous</button><button type="button" id="next">Next →</button></footer>
+  </div>
+ </dialog>
 
   <script>
 const CONFIG = {
@@ -865,7 +919,7 @@ function matchSummary(state) {
 }
 
 function runData(state) {
-  return {version:"4.12",won:state.gameWon,completed:state.gameWon || state.gameOver,enemyTypes:{basic:"Guard",advanced:"Warrior"},magicThreshold:CONFIG.MAGIC_THRESHOLD,spellDefinitions:SPELLS,cookiesCollected:state.stats.resourcesCollected.gold,outcome:state.gameWon ? "rescued" : state.gameOverReason || "in-progress",
+  return {version:"4.13",won:state.gameWon,completed:state.gameWon || state.gameOver,enemyTypes:{basic:"Guard",advanced:"Warrior"},magicThreshold:CONFIG.MAGIC_THRESHOLD,spellDefinitions:SPELLS,cookiesCollected:state.stats.resourcesCollected.gold,outcome:state.gameWon ? "rescued" : state.gameOverReason || "in-progress",
     stage:state.stage,alarmActive:state.alarmActive,keyDiscovered:state.keyDiscovered,lumenDiscovered:state.lumenDiscovered,health:state.hp,resources:{...state.resources},score:scoreBreakdown(state),
     matches:matchSummary(state),stats:state.stats};
 }
@@ -897,7 +951,7 @@ function downloadRunData(state) {
   const link=document.createElement("a");
   const stamp=new Date().toISOString().replace(/[:.]/g,"-");
   link.href=url;
-  link.download=`dungeon-match3-v4.12-${state.gameWon ? "rescued" : state.gameOverReason || "run"}-${stamp}.json`;
+  link.download=`dungeon-match3-v4.13-${state.gameWon ? "rescued" : state.gameOverReason || "run"}-${stamp}.json`;
   try {
     document.body.appendChild(link);
     link.click();
@@ -2552,25 +2606,49 @@ newGameBtn.addEventListener("click", () => {
 restartDialog.addEventListener("close", () => {
   if (restartDialog.returnValue === "restart") resetGame();
 });
-const helpDialog = document.querySelector("#help-dialog");
-const helpTitle = document.querySelector("#help-title");
-const helpRules = document.querySelector("#help-rules");
-const helpIcons = document.querySelector("#help-icons");
-
-function showHelpPage(showIcons) {
-  helpTitle.textContent = showIcons ? "Resources & icons" : "How to play";
-  helpRules.hidden = showIcons;
-  helpIcons.hidden = !showIcons;
-  helpTitle.focus();
-  helpDialog.scrollTop = 0;
-}
-
-document.querySelector("#show-help").addEventListener("click", () => {
-  helpDialog.showModal();
-  showHelpPage(false);
-});
-document.querySelector("#show-icon-guide").addEventListener("click", () => showHelpPage(true));
-document.querySelector("#show-help-rules").addEventListener("click", () => showHelpPage(false));
+(function(){
+  const root=document.getElementById('help-dialog');
+  const guide=root;
+  const opener=document.getElementById('show-help');
+  const close=root.querySelector('#close-help');
+  const back=root.querySelector('#back');
+  const next=root.querySelector('#next');
+  const pages=Array.from(root.querySelectorAll('.help-page'));
+  const count=root.querySelector('#page-count');
+  const body=root.querySelector('#help-body');
+  const titles=['Story & how to play','Meet the characters','Match these resources','Find your way out'];
+  let page=0,start=null;
+  function show(index){
+    page=Math.max(0,Math.min(pages.length-1,index));
+    pages.forEach((panel,i)=>{panel.hidden=i!==page;});
+    count.textContent=(page+1)+' / '+pages.length;
+    root.querySelector('#guide-title').textContent=titles[page];
+    back.disabled=page===0;
+    next.textContent=page===pages.length-1?'Done':'Next →';
+    body.scrollTop=0;
+  }
+  function dismiss(){guide.close();opener.focus();}
+  opener.addEventListener('click',()=>{show(0);guide.showModal();});
+  close.addEventListener('click',dismiss);
+  back.addEventListener('click',()=>show(page-1));
+  next.addEventListener('click',()=>page===pages.length-1?dismiss():show(page+1));
+  guide.addEventListener('close',()=>{start=null;});
+  guide.addEventListener('keydown',event=>{
+    if(event.key==='ArrowRight'){event.preventDefault();show(page+1);}
+    if(event.key==='ArrowLeft'){event.preventDefault();show(page-1);}
+  });
+  body.addEventListener('pointerdown',event=>{
+    if(event.isPrimary===false || (event.button!==undefined && event.button!==0))return;
+    start={x:event.clientX,y:event.clientY,id:event.pointerId};
+  });
+  body.addEventListener('pointerup',event=>{
+    if(!start || event.pointerId!==start.id)return;
+    const dx=event.clientX-start.x,dy=event.clientY-start.y;start=null;
+    if(Math.abs(dx)>=45 && Math.abs(dx)>Math.abs(dy)*1.3)show(page+(dx<0?1:-1));
+  });
+  body.addEventListener('pointercancel',()=>{start=null;});
+  show(0);
+})();
 for (const icon of document.querySelectorAll("[data-glyph]")) {
   icon.classList.add("game-glyph");
   icon.textContent = textGlyph(GLYPHS[icon.dataset.glyph]);
