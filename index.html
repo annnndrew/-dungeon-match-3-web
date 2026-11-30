@@ -31,7 +31,7 @@
   --floor: #344d3c;      /* moss */
   --floor-alt: #3a5542;  /* gentle floor variation */
   --floor-lit: #476c4d;  /* sage */
-  --wall: #1d392f;
+  --wall: var(--prompt-bg);
   --magic: #a56beb;      /* KEEP purple */
   --magic-bright: #caa0ff;
   --health: #d93450;
@@ -472,8 +472,7 @@ button { font: inherit; }
 .key-stack .objective-question { right: 2px; bottom: 1px; font-size: clamp(9px, 2.5vw, 12px); }
 #santa-tile .stat-icon { margin-top: 7px; }
 .secondary-stats { gap: clamp(4px, 1.4vw, 8px); font-size: clamp(8px, 2.3vw, 12px); }
-.cookie-counter { color: var(--cookie); white-space: nowrap; }
-@media (max-width: 350px) { .cookie-label { display: none; } }
+.cookie-counter { white-space: nowrap; }
 @media (orientation:landscape) and (max-height:540px) { .key-stack { height:60px; } }
   </style>
 </head>
@@ -531,7 +530,7 @@ button { font: inherit; }
       <div class="secondary-stats" aria-label="Level, presents, cookies and score">
         <span>LEVEL <b id="level-count">1/3</b></span>
         <span>PRESENTS <b id="lumen-count">0/3</b></span>
-        <span class="cookie-counter"><span data-resource="gold" aria-hidden="true"></span> <b id="cookie-count">0</b><span class="cookie-label"> COOKIES</span></span>
+        <span class="cookie-counter">COOKIES <b id="cookie-count">0</b></span>
         <span class="score-text">SCORE <b id="score-count">0</b></span>
       </div>
     </div>
@@ -546,7 +545,7 @@ button { font: inherit; }
       <div id="spell-panel" class="results hidden" role="dialog" aria-modal="true" aria-label="Choose a spell"></div>
     </section>
 
-    <footer class="hud bottom-hud"><div id="version">Reset 4.10</div></footer>
+    <footer class="hud bottom-hud"><div id="version">Reset 4.11</div></footer>
   </main>
   <dialog id="restart-dialog" class="results-panel" aria-labelledby="restart-title" aria-describedby="restart-message">
     <h2 id="restart-title">New game</h2>
@@ -602,7 +601,7 @@ const CONFIG = {
   DUNGEON_FLOOR: "floor",
   DUNGEON_WALL: "wall",
   DUNGEON_FLOOR_COLOR: "#344d3c",
-  DUNGEON_WALL_COLOR: "#1d392f",
+  DUNGEON_WALL_COLOR: "#0e271f",
   PLAYER_COLOR: "#f2e8d2",
   ENTRANCE_COLOR: "#9dbbb5",
   EXIT_COLOR: "#f0b83f",
@@ -615,7 +614,7 @@ const CONFIG = {
   MONSTER_MIN_HP: 1,
   MONSTER_MAX_HP: 3,
   STORAGE_CAP: 9,
-  MONSTER_START_COUNTS: { 1:3, 2:3, 3:6 },
+  MONSTER_START_COUNTS: { 1:3, 2:3, 3:5 },
   BASE_ATTACK_DAMAGE: 2,
   MONSTER_SIGHT_RADIUS: 3,
   MONSTER_MEMORY_TURNS: 1,
@@ -865,7 +864,7 @@ function matchSummary(state) {
 }
 
 function runData(state) {
-  return {version:"4.10",won:state.gameWon,completed:state.gameWon || state.gameOver,enemyTypes:{basic:"Guard",advanced:"Warrior"},magicThreshold:CONFIG.MAGIC_THRESHOLD,spellDefinitions:SPELLS,cookiesCollected:state.stats.resourcesCollected.gold,outcome:state.gameWon ? "rescued" : state.gameOverReason || "in-progress",
+  return {version:"4.11",won:state.gameWon,completed:state.gameWon || state.gameOver,enemyTypes:{basic:"Guard",advanced:"Warrior"},magicThreshold:CONFIG.MAGIC_THRESHOLD,spellDefinitions:SPELLS,cookiesCollected:state.stats.resourcesCollected.gold,outcome:state.gameWon ? "rescued" : state.gameOverReason || "in-progress",
     stage:state.stage,alarmActive:state.alarmActive,keyDiscovered:state.keyDiscovered,lumenDiscovered:state.lumenDiscovered,health:state.hp,resources:{...state.resources},score:scoreBreakdown(state),
     matches:matchSummary(state),stats:state.stats};
 }
@@ -897,7 +896,7 @@ function downloadRunData(state) {
   const link=document.createElement("a");
   const stamp=new Date().toISOString().replace(/[:.]/g,"-");
   link.href=url;
-  link.download=`dungeon-match3-v4.10-${state.gameWon ? "rescued" : state.gameOverReason || "run"}-${stamp}.json`;
+  link.download=`dungeon-match3-v4.11-${state.gameWon ? "rescued" : state.gameOverReason || "run"}-${stamp}.json`;
   try {
     document.body.appendChild(link);
     link.click();
@@ -1148,7 +1147,7 @@ const MONSTER_TYPES = {
 const MONSTER_STAGE_POOLS = {
   1: ["basic"],
   2: ["basic", "basic", "advanced"],
-  3: ["basic", "advanced", "advanced"],
+  3: ["basic", "basic", "advanced"],
 };
 
 function monsterType(monster) {
@@ -1763,6 +1762,12 @@ function performMatchMove(state, fromRow, fromCol, direction, { rng = defaultRng
   if (state.gameOver || state.gameWon) return false;
   if (!(direction in DIRECTIONS)) return false;
   if (!canPlayerMove(state, direction)) {
+    const [dr,dc] = DIRECTIONS[direction];
+    if (state.stage > 1 &&
+        coordKey([state.playerRow,state.playerCol]) === coordKey(state.dungeon.entrancePos) &&
+        !inBounds(state.playerRow+dr,state.playerCol+dc)) {
+      state.lastEvent = "The door locked behind you.";
+    }
     state.lastMoveBlocked = true;
     return false;
   }
@@ -1807,7 +1812,7 @@ function resolveHeroAction(state,{direction,turnCascadeBonus,skipHeroAction=fals
     const effectiveDamage = Math.min(hpBefore, attackPower);
     const effectiveCascadeDamage = Math.max(0,
       effectiveDamage - Math.min(hpBefore, CONFIG.BASE_ATTACK_DAMAGE));
-    const retaliation = monsterCanAttack(state,defender,state.playerRow,state.playerCol)
+    const retaliation = defender.hp > attackPower && monsterCanAttack(state,defender,state.playerRow,state.playerCol)
       ? monsterType(defender).damage : 0;
     defender.hp -= attackPower;
     alertMonster(state,defender);
@@ -1850,6 +1855,10 @@ function resolveHeroAction(state,{direction,turnCascadeBonus,skipHeroAction=fals
   }
 
   if (moved) {
+    if (state.stage > 1 &&
+        coordKey([state.playerRow,state.playerCol]) === coordKey(state.dungeon.entrancePos)) {
+      state.lastEvent = "The door locked behind you.";
+    }
     if (keyIsAt(state, state.playerRow, state.playerCol)) {
       state.hasKey = true;
       state.keyDiscovered = true;
@@ -2396,7 +2405,9 @@ async function playCascadeAnimation(events) {
   animating = true;
   const isActive = () => token === animationToken;
   const attackEvent = events.find(event => event.type === "attack");
-  renderHud(events[0].before?.hp ?? events[0].after.hp);
+  // Keep the last presented HUD until this board replay finishes.
+  // Health and temporary attack bonuses still follow their visible effects.
+  spatulaBtn.disabled = true;
   resultsEl.classList.add("hidden");
 
   let enemiesReadyAt = 0;
@@ -2421,8 +2432,8 @@ async function playCascadeAnimation(events) {
         if (!isActive()) return;
         setAttackDisplay(0);
         if (event.retaliationDamage) {
-          // A defeated enemy still gets its existing retaliation before it disappears.
-          renderBoard(event.killed ? event.before : event.after, {
+          // Only a surviving defender can retaliate.
+          renderBoard(event.after, {
             heroHit: true,
             monsterAttackers: [{row: event.target[0], col: event.target[1]}],
           });
