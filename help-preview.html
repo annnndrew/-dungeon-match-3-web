@@ -1008,14 +1008,14 @@ html,body{margin:0;background:#102f29;color:#f2e8d2;font-family:"Dungeon DejaVu"
 #dm-help-preview p:last-child{margin-bottom:0}
 #dm-help-preview .muted,#dm-help-preview .preview-note{color:var(--muted)}
 #dm-help-preview .preview-note{font-size:10px;text-align:center;margin:18px 0 0}
-#dm-help-preview dialog{padding:0;border:1px solid #527a59;border-radius:12px;color:var(--ivory);background:var(--pine);width:calc(100% - 24px);max-width:500px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:hidden}
+#dm-help-preview dialog{padding:0;border:1px solid #527a59;border-radius:12px;color:var(--ivory);background:var(--pine);width:calc(100% - 48px);max-width:500px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:hidden}
 #dm-help-preview dialog::backdrop{background:rgba(4,17,13,.8)}
 #dm-help-preview .help-frame{display:flex;flex-direction:column;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px)}
-#dm-help-preview .guide-header{padding:15px 16px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;background:var(--prompt)}
+#dm-help-preview .guide-header{padding:15px 22px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;background:var(--prompt)}
 #dm-help-preview #page-count{font-size:10px;color:var(--muted);margin:0 0 2px}
 #dm-help-preview #guide-title{font-size:16px;line-height:1.3;margin:0;font-weight:400}
 #dm-help-preview #close-help{background:transparent;padding:7px 9px;flex:none;font-size:11px}
-#dm-help-preview #help-body{padding:18px 16px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0;max-height:610px;scrollbar-color:#527a59 var(--pine)}
+#dm-help-preview #help-body{padding:18px 22px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0;max-height:610px;scrollbar-color:#527a59 var(--pine)}
 #dm-help-preview .help-page{margin:0;min-width:0}
 #dm-help-preview h3{font-size:14px;line-height:1.3;margin:18px 0 9px;font-weight:400;color:var(--gold)}
 #dm-help-preview .story-title{margin-top:0;font-size:18px}
@@ -1043,14 +1043,9 @@ html,body{margin:0;background:#102f29;color:#f2e8d2;font-family:"Dungeon DejaVu"
 #dm-help-preview .passage small{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;line-height:1}
 #dm-help-preview .callout{margin:18px 0 0;padding:12px;background:var(--prompt);border-radius:7px;font-size:12px;line-height:1.5;color:var(--muted)}
 #dm-help-preview .warning{color:#ffae90}
-#dm-help-preview .guide-footer{display:flex;align-items:center;justify-content:space-between;gap:2px;flex:none;padding:8px;background:var(--prompt)}
-#dm-help-preview .guide-footer>button{font-size:11px;min-width:70px;padding-inline:8px}
-#dm-help-preview .page-dots{display:flex;align-items:center;justify-content:center;gap:0}
-#dm-help-preview .page-dot{display:grid;place-items:center;min-width:32px;width:32px;height:44px;padding:0;border:0;background:transparent}
-#dm-help-preview .page-dot span{width:7px;height:7px;border-radius:50%;background:#527a59}
-#dm-help-preview .page-dot[aria-current="step"] span{background:var(--gold)}
-@media(min-width:375px){#dm-help-preview .page-dot{width:40px}}
-@media(max-height:650px){#dm-help-preview{font-size:12px}#dm-help-preview #help-body{padding:12px 14px}#dm-help-preview .guide-row{margin-bottom:12px;grid-template-columns:52px minmax(0,1fr);gap:11px}#dm-help-preview .sample{width:52px;height:52px}#dm-help-preview .guide-header{padding:10px 14px}#dm-help-preview .callout{margin-top:12px;padding:10px}}
+#dm-help-preview .guide-footer{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;padding:8px;background:var(--prompt)}
+#dm-help-preview .guide-footer>button{font-size:11px;min-width:100px;padding-inline:8px}
+@media(max-height:650px){#dm-help-preview{font-size:12px}#dm-help-preview #help-body{padding:12px 20px}#dm-help-preview .guide-row{margin-bottom:12px;grid-template-columns:52px minmax(0,1fr);gap:11px}#dm-help-preview .sample{width:52px;height:52px}#dm-help-preview .guide-header{padding:10px 20px}#dm-help-preview .callout{margin-top:12px;padding:10px}}
 @media(prefers-reduced-motion:no-preference){#dm-help-preview button{transition:background-color .15s}}
 </style><style>html, body, #root {
       margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0;
@@ -1100,7 +1095,7 @@ html,body,#root{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grays
      <p class="callout warning"><strong>Watch out!</strong> Collecting a key or rescuing Santa sounds the alarm. All enemies begin hunting you.</p>
     </section>
    </div>
-   <footer class="guide-footer"><button type="button" id="back" disabled="">← Back</button><nav class="page-dots" aria-label="Help pages"><button type="button" class="page-dot" aria-label="Story and how to play" aria-current="step"><span></span></button><button type="button" class="page-dot" aria-label="Characters" aria-current="false"><span></span></button><button type="button" class="page-dot" aria-label="Resources" aria-current="false"><span></span></button><button type="button" class="page-dot" aria-label="Objectives" aria-current="false"><span></span></button></nav><button type="button" id="next">Next →</button></footer>
+   <footer class="guide-footer"><button type="button" id="back" disabled="">← Previous</button><button type="button" id="next">Next →</button></footer>
   </div>
  </dialog>
 </div><script>
@@ -1133,7 +1128,6 @@ function helpPreviewZip(text) {
   const back=root.querySelector('#back');
   const next=root.querySelector('#next');
   const pages=Array.from(root.querySelectorAll('.help-page'));
-  const dots=Array.from(root.querySelectorAll('.page-dot'));
   const count=root.querySelector('#page-count');
   const body=root.querySelector('#help-body');
   const status=root.querySelector('#font-status');
@@ -1142,7 +1136,6 @@ function helpPreviewZip(text) {
   function show(index){
     page=Math.max(0,Math.min(pages.length-1,index));
     pages.forEach((panel,i)=>{panel.hidden=i!==page;});
-    dots.forEach((dot,i)=>{dot.setAttribute('aria-current',i===page?'step':'false');});
     count.textContent=(page+1)+' / '+pages.length;
     root.querySelector('#guide-title').textContent=titles[page];
     back.disabled=page===0;
@@ -1154,7 +1147,6 @@ function helpPreviewZip(text) {
   close.addEventListener('click',dismiss);
   back.addEventListener('click',()=>show(page-1));
   next.addEventListener('click',()=>page===pages.length-1?dismiss():show(page+1));
-  dots.forEach((dot,i)=>dot.addEventListener('click',()=>show(i)));
   guide.addEventListener('close',()=>{start=null;});
   guide.addEventListener('keydown',event=>{
     if(event.key==='ArrowRight'){event.preventDefault();show(page+1);}
