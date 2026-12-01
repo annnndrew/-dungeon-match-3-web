@@ -606,7 +606,7 @@ button { font: inherit; }
       <div id="spell-panel" class="results hidden" role="dialog" aria-modal="true" aria-label="Choose a spell"></div>
     </section>
 
-    <footer class="hud bottom-hud"><div id="version">Reset 4.17 · <strong class="mobile-warning">THIS GAME WORKS BEST ON MOBILE</strong><a class="feedback-link" href="mailto:andrewfbarton@gmail.com">Email Feedback</a></div></footer>
+    <footer class="hud bottom-hud"><div id="version">Reset 4.18 · <strong class="mobile-warning">THIS GAME WORKS BEST ON MOBILE</strong><a class="feedback-link" href="mailto:andrewfbarton@gmail.com">Email Feedback</a></div></footer>
   </main>
   <dialog id="restart-dialog" class="results-panel" aria-labelledby="restart-title" aria-describedby="restart-message">
     <h2 id="restart-title">New game</h2>
@@ -939,7 +939,7 @@ function matchSummary(state) {
 }
 
 function runData(state) {
-  return {version:"4.17",won:state.gameWon,completed:state.gameWon || state.gameOver,enemyTypes:{basic:"Guard",advanced:"Warrior"},magicThreshold:CONFIG.MAGIC_THRESHOLD,spellDefinitions:SPELLS,cookiesCollected:state.stats.resourcesCollected.gold,outcome:state.gameWon ? "rescued" : state.gameOverReason || "in-progress",
+  return {version:"4.18",won:state.gameWon,completed:state.gameWon || state.gameOver,enemyTypes:{basic:"Guard",advanced:"Warrior"},magicThreshold:CONFIG.MAGIC_THRESHOLD,spellDefinitions:SPELLS,cookiesCollected:state.stats.resourcesCollected.gold,outcome:state.gameWon ? "rescued" : state.gameOverReason || "in-progress",
     stage:state.stage,alarmActive:state.alarmActive,keyDiscovered:state.keyDiscovered,lumenDiscovered:state.lumenDiscovered,health:state.hp,resources:{...state.resources},score:scoreBreakdown(state),
     matches:matchSummary(state),stats:state.stats};
 }
@@ -971,7 +971,7 @@ function downloadRunData(state) {
   const link=document.createElement("a");
   const stamp=new Date().toISOString().replace(/[:.]/g,"-");
   link.href=url;
-  link.download=`dungeon-match3-v4.17-${state.gameWon ? "rescued" : state.gameOverReason || "run"}-${stamp}.json`;
+  link.download=`dungeon-match3-v4.18-${state.gameWon ? "rescued" : state.gameOverReason || "run"}-${stamp}.json`;
   try {
     document.body.appendChild(link);
     link.click();
@@ -2198,10 +2198,21 @@ function renderResults() {
       <h2>${resultsTitle()}</h2>
       ${cause ? `<p class="result-cause">${cause}</p>` : ""}
       <div class="score">SCORE: ${game.score}</div>
+      <button id="export-results" type="button" style="margin:6px 0 12px">Export Complete Data</button>
+      <div id="export-status" role="status" style="font-size:12px;margin-bottom:8px"></div>
       <button id="overlay-new-game" type="button">New game</button>
     </div>`;
   resultsEl.classList.remove("hidden");
   resultsEl.querySelector("#overlay-new-game").addEventListener("click", resetGame);
+  resultsEl.querySelector("#export-results").addEventListener("click", () => {
+    const status = resultsEl.querySelector("#export-status");
+    try {
+      downloadRunData(game);
+      status.textContent = "Download requested. Find the JSON file in Safari Downloads or Files.";
+    } catch {
+      status.textContent = "Download couldn't start. Try again.";
+    }
+  });
 }
 
 function renderSpellChoice() {
