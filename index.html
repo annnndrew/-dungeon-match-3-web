@@ -254,6 +254,7 @@ button { font: inherit; }
   100% { filter:brightness(1); }
 }
 #version { font-size: 10px; color: #9fb7a5; text-align: right; }
+.mobile-warning { color: #ff5b65; font-size: clamp(11px, 3vw, 14px); font-weight: 700; font-synthesis: weight; }
 .bottom-hud { min-height: 10px; }
 .tile .monster-mark, .tile .key-mark, .tile .lumen-mark { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: clamp(20px, 7vw, 33px); z-index: 3; pointer-events: none; }
 .tile .lumen-mark { color: var(--health); font-size: clamp(25px, 8vw, 40px); background: #fff; border:0; border-radius:3px; }
@@ -315,7 +316,6 @@ button { font: inherit; }
   #app { width: min(74vh, 520px); gap: 4px; padding-top: 4px; padding-bottom: 4px; }
   .top-hud { min-height: 28px; }
   .stats-hud { min-height: 60px; }
-  #version { display: none; }
 }
 
 
@@ -586,7 +586,7 @@ button { font: inherit; }
       <div id="spell-panel" class="results hidden" role="dialog" aria-modal="true" aria-label="Choose a spell"></div>
     </section>
 
-    <footer class="hud bottom-hud"><div id="version">Reset 4.13 · Mobile only</div></footer>
+    <footer class="hud bottom-hud"><div id="version">Reset 4.14 · <strong class="mobile-warning">YOU NEED TO BE ON MOBILE</strong></div></footer>
   </main>
   <dialog id="restart-dialog" class="results-panel" aria-labelledby="restart-title" aria-describedby="restart-message">
     <h2 id="restart-title">New game</h2>
@@ -919,7 +919,7 @@ function matchSummary(state) {
 }
 
 function runData(state) {
-  return {version:"4.13",won:state.gameWon,completed:state.gameWon || state.gameOver,enemyTypes:{basic:"Guard",advanced:"Warrior"},magicThreshold:CONFIG.MAGIC_THRESHOLD,spellDefinitions:SPELLS,cookiesCollected:state.stats.resourcesCollected.gold,outcome:state.gameWon ? "rescued" : state.gameOverReason || "in-progress",
+  return {version:"4.14",won:state.gameWon,completed:state.gameWon || state.gameOver,enemyTypes:{basic:"Guard",advanced:"Warrior"},magicThreshold:CONFIG.MAGIC_THRESHOLD,spellDefinitions:SPELLS,cookiesCollected:state.stats.resourcesCollected.gold,outcome:state.gameWon ? "rescued" : state.gameOverReason || "in-progress",
     stage:state.stage,alarmActive:state.alarmActive,keyDiscovered:state.keyDiscovered,lumenDiscovered:state.lumenDiscovered,health:state.hp,resources:{...state.resources},score:scoreBreakdown(state),
     matches:matchSummary(state),stats:state.stats};
 }
@@ -951,7 +951,7 @@ function downloadRunData(state) {
   const link=document.createElement("a");
   const stamp=new Date().toISOString().replace(/[:.]/g,"-");
   link.href=url;
-  link.download=`dungeon-match3-v4.13-${state.gameWon ? "rescued" : state.gameOverReason || "run"}-${stamp}.json`;
+  link.download=`dungeon-match3-v4.14-${state.gameWon ? "rescued" : state.gameOverReason || "run"}-${stamp}.json`;
   try {
     document.body.appendChild(link);
     link.click();
@@ -2130,74 +2130,16 @@ function renderResults() {
     resultsEl.innerHTML = "";
     return;
   }
-  const matchStats=matchSummary(game);
-  const rows = CONFIG.ITEM_TYPES.map((kind) => {
-    const label = textGlyph(CONFIG.ITEM_LABEL[kind]);
-    const color = CONFIG.ITEM_COLOR[kind];
-    const amount = game.stats.resourcesCollected[kind];
-    const displayName = { food: "Turns", health: "Health", monster: "Summons", gold: "Cookies", bombs: "Magic" }[kind];
-    return `<div><span style="color:${color};font-weight:700">${label}</span> ${displayName}: ${amount}</div>`;
-  }).join("");
   const cause = gameOverCause(game);
   resultsEl.innerHTML = `
     <div class="results-panel">
       <h2>${resultsTitle()}</h2>
       ${cause ? `<p class="result-cause">${cause}</p>` : ""}
       <div class="score">SCORE: ${game.score}</div>
-      <button id="copy-results" type="button">Copy Analysis Data</button>
-      <button id="export-results" type="button" style="margin:6px 0 12px">Export Full Data</button>
-      <div id="export-status" role="status" style="font-size:12px;margin-bottom:8px"></div>
-      <textarea id="run-data" readonly hidden aria-label="Run summary to copy" style="width:100%;height:140px"></textarea>
-      <div class="results-list">
-        <div>New rooms: +${scoreBreakdown(game).rooms}</div>
-        <div>Key: +${scoreBreakdown(game).key}</div>
-        <div>Presents (${game.stats.lumenCollected} × 500): +${scoreBreakdown(game).lumen}</div>
-        <div>Cookies (${game.stats.resourcesCollected.gold} × 10): +${scoreBreakdown(game).cookies}</div>
-        <div>Levels / rescue: +${scoreBreakdown(game).escape}</div>
-        <div>Health bonus: +${scoreBreakdown(game).survival}</div>
-        <div>Turns (${game.stats.turns}): −${scoreBreakdown(game).turns}</div>
-        <div>Matches: ${matchStats.total}</div>
-        <div>Horizontal / vertical: ${matchStats.byOrientation.horizontal} / ${matchStats.byOrientation.vertical}</div>
-        <div>Match waves: ${matchStats.waves} (${matchStats.cascadeWaves} cascade)</div>
-        <div>Longest cascade: ${matchStats.longestCascade} waves</div>
-        <div>Matched tiles cleared: ${matchStats.clearedTiles}</div>
-        <div>Matches by level: ${[1,2,3].map(n=>matchStats.byStage[n]||0).join(" / ")}</div>
-        <div>Peak health: ${game.stats.peakHealth}</div>
-        <div>Alarms triggered: ${game.stats.alarmTriggers.length}</div>
-        <div>Spell offers: ${game.stats.spellOffers} · Passed: ${game.stats.spellPasses}</div>
-        <div>Spells cast: ${Object.values(game.stats.spellsCast).reduce((a,b)=>a+b,0)}</div>
-        <div>Monsters spawned: ${game.stats.monstersSpawned}</div>
-        <div>Monsters killed: ${game.stats.monstersKilled} (+${scoreBreakdown(game).kills})</div>
-        <div>Total damage dealt: ${game.stats.damageDealt}</div>
-        <div>Damage taken: ${game.stats.damageTaken} (${game.stats.chaseDamageTaken} after pursuit)</div>
-        <div>Cascade bonus damage: ${game.stats.cascadeDamageDealt}</div>
-        <div>Cascade-powered attacks: ${game.stats.cascadePoweredAttacks}</div>${rows}
-      </div>
       <button id="overlay-new-game" type="button">New game</button>
     </div>`;
   resultsEl.classList.remove("hidden");
   resultsEl.querySelector("#overlay-new-game").addEventListener("click", resetGame);
-  resultsEl.querySelector("#copy-results").addEventListener("click", async (event)=>{
-    const button=event.currentTarget;
-    const data=JSON.stringify(runSummary(game),null,2);
-    try {
-      await navigator.clipboard.writeText(data);
-      button.textContent="Copied!";
-    } catch {
-      const field=resultsEl.querySelector("#run-data");
-      field.hidden=false;field.value=data;field.focus();field.select();
-      button.textContent="Select and copy the data below";
-    }
-  });
-  resultsEl.querySelector("#export-results").addEventListener("click",()=>{
-    const status=resultsEl.querySelector("#export-status");
-    try {
-      downloadRunData(game);
-      status.textContent="Download requested. Find the JSON file in Safari Downloads or Files.";
-    } catch {
-      status.textContent="Download couldn't start. Try again, or use Copy Analysis Data.";
-    }
-  });
 }
 
 function renderSpellChoice() {
@@ -2681,3 +2623,4 @@ void initializeGame();
   </script>
 </body>
 </html>
+
