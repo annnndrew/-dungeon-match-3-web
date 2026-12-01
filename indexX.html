@@ -1,0 +1,2663 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#102f29" />
+  <title>MRS. CLAUS'S DUNGEON MATCH</title>
+  <link rel="preload" href="assets/fonts/DejaVuSansMono.woff" as="font" type="font/woff" crossorigin />
+  <style>
+@font-face {
+  font-family: "Dungeon DejaVu";
+  src: url("assets/fonts/DejaVuSansMono.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+#spell-panel { z-index:25; }
+#spell-panel button { margin:5px 0; }
+#return-spells { color:#f4f0e5;border:1px solid #c4a2e8;background:#473459;padding:9px;border-radius:7px; }
+:root {
+  color-scheme: dark;
+  /* Reset 3.10 — vintage Christmas storybook palette.
+     Purple remains the primary Magic color; mint is a secondary accent. */
+  --bg: #102f29;         /* deep pine */
+  --panel: #254438;
+  --prompt-bg: #0e271f;
+  --text: #f2e8d2;       /* warm ivory */
+  --muted: #b8c7b4;
+  --floor: #344d3c;      /* moss */
+  --floor-alt: #3a5542;  /* gentle floor variation */
+  --floor-lit: #476c4d;  /* sage */
+  --wall: var(--prompt-bg);
+  --magic: #a56beb;      /* KEEP purple */
+  --magic-bright: #caa0ff;
+  --health: #d93450;
+  --moves: #e67a45;
+  --gold: #f0b83f;
+  --cookie: #d7ae75;
+  --gingerbread: #c78a47;
+  --mint: #69dfa2;
+  --gap: 3px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: "Dungeon DejaVu"; font-synthesis: none; font-variant-emoji: text; }
+body { min-height: 100dvh; overscroll-behavior: none; }
+button { font: inherit; }
+
+#app {
+  width: min(100vw, 520px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 7px;
+  background: #144636;
+}
+
+.hud { width: 100%; }
+.top-hud { display: flex; align-items: center; gap: 8px; min-height: 34px; }
+#status {
+  min-height: 20px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--prompt-bg);
+  text-align: center;
+  font-size: clamp(10px, 2.65vw, 13px);
+  line-height: 1.25;
+  color: var(--text);
+}
+.game-title { flex: 1; font-weight: 800; }
+#status.danger { color: #ffae90; }
+#status.damage { color: #ff7a7a; font-weight: 800; }
+.header-actions { display: flex; flex: none; align-items: center; gap: clamp(6px, 3vw, 14px); }
+#show-help, #new-game {
+  min-height: 36px;
+  border: 1px solid #527a59;
+  color: var(--text);
+  cursor: pointer;
+}
+#show-help {
+  width: 36px;
+  padding: 0;
+  border-color: #728c65;
+  border-radius: 50%;
+  background: transparent;
+  color: #cfdbb1;
+  font-size: 18px;
+}
+#new-game {
+  background: #1d623f;
+  border-radius: 8px;
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+.restart-actions { display: grid; gap: 8px; }
+#restart-dialog,
+#restart-dialog::backdrop { background: #000b; }
+.icon-guide { display: grid; grid-template-columns: 2.6em 1fr; gap: 7px 8px; text-align: left; font-size: 13px; }
+.icon-guide dt { display: grid; place-items: center; font-size: 16px; font-weight: 700; }
+.icon-guide dd { margin: 0; }
+
+#board-wrap { position: relative; width: 100%; }
+#board {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: var(--gap);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.tile.floor { background: var(--floor); }
+/* Close-value floor variation keeps the board legible without competing with symbols. */
+.tile.floor:nth-child(4n + 2) { background: var(--floor-alt); }
+.tile.floor:nth-child(7n + 3) { background: #3d5945; }
+.tile.floor:nth-child(11n + 1) { background: #304737; }
+.tile.wall { background: var(--wall); }
+.tile .resource {
+  font-size: clamp(19px, 6.7vw, 33px);
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+.tile .resource.resource-health, .tile .resource.resource-gold {
+  font-size: clamp(18px, 6.3vw, 31px);
+}
+.tile .resource.resource-bombs, .tile .resource.resource-monster {
+  font-size: clamp(22px, 7.6vw, 38px);
+}
+.tile .resource.falling {
+  position: relative;
+  z-index: 6;
+  animation: waterfall-drop 420ms cubic-bezier(.20,.67,.27,1) both;
+}
+.tile.fall-tile { overflow: visible; z-index: 5; }
+@keyframes waterfall-drop {
+  from { transform: translateY(calc(-1 * var(--drop-px))); opacity: .70; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.tile.match-tile { box-shadow: inset 0 0 0 2px rgba(255,255,255,.70); filter: brightness(1.28); }
+.tile.match-tile .resource { animation: match-pulse 340ms ease-out both; }
+@keyframes match-pulse { 0% {transform:scale(1)} 50% {transform:scale(1.22)} 100% {transform:scale(1.05)} }
+#match-fx { position:absolute; inset:0; z-index:12; pointer-events:none; overflow:visible; }
+.reward-pop {
+  position:absolute; font-size:clamp(19px,5.8vw,29px); font-weight:900;
+  white-space:nowrap; text-shadow: 0 2px 4px #08080a, 0 0 7px #08080a;
+  animation: reward-float 390ms ease-out both;
+}
+@keyframes reward-float {
+  from { opacity:0; transform:translate(-50%,-60%) scale(.85); }
+  28% { opacity:1; }
+  to { opacity:1; transform:translate(-50%,-120%) scale(1); }
+}
+/* The hero responds to the swipe before the waterfall starts. */
+.tile.hero-moving { overflow:visible; z-index:10; }
+.tile.hero-moving .hero-mark {
+  animation: hero-step 170ms ease-out both;
+}
+@keyframes hero-step {
+  from { transform: translate(var(--hero-from-x),var(--hero-from-y)); }
+  to { transform: translate(0,0); }
+}
+/* A monster's number and its red tile slide together to their next square. */
+.tile.monster-moving { overflow:visible; z-index:9; }
+.tile.monster-moving .monster-mark {
+  animation: monster-step 260ms cubic-bezier(.2,.7,.3,1) both;
+}
+@keyframes monster-step {
+  from { transform: translate(var(--monster-from-x),var(--monster-from-y)); }
+  to { transform: translate(0,0); }
+}
+.tile .passage-mark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 2;
+  font-size: clamp(23px, 7vw, 36px);
+}
+.tile.entrance-tile { background: var(--prompt-bg); border: 1px solid #9abdb3; }
+.tile.exit-tile { background: var(--prompt-bg); border: 1px solid var(--gold); }
+.tile.entrance-tile .passage-mark { color: #b4d7ce; }
+.tile.exit-tile .passage-mark { color: var(--gold); }
+.tile.stairway-tile:is(.entrance-tile, .exit-tile) { background: var(--prompt-bg); }
+.tile.heat.stairway-tile:is(.entrance-tile, .exit-tile) {
+  background: linear-gradient(rgba(185, 38, 66, var(--heat-alpha)), rgba(185, 38, 66, var(--heat-alpha))), var(--prompt-bg);
+}
+.tile.hero .passage-mark { opacity: .3; }
+.tile.monster-attacking { overflow: visible; z-index: 10; }
+.tile.monster-attacking .monster-mark { animation: enemy-bump 180ms ease-in-out both; }
+@keyframes enemy-bump {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(var(--enemy-attack-x), var(--enemy-attack-y)); }
+}
+.tile.floor:is(.entrance-tile, .exit-tile) { background: var(--prompt-bg); }
+.tile.floor.heat:is(.entrance-tile, .exit-tile) {
+  background: linear-gradient(rgba(185, 38, 66, var(--heat-alpha)), rgba(185, 38, 66, var(--heat-alpha))), var(--prompt-bg);
+}
+/* A subtle heat map replaces threat outlines. Each adjacent monster adds
+   another 20%-opacity red layer: 1 = 20%, 2 = 36%, 3 = 48.8%, etc.
+   Tint is painted behind resources, markers, and sprites for readability. */
+.tile.heat.floor {
+  background: linear-gradient(rgba(185, 38, 66, var(--heat-alpha)), rgba(185, 38, 66, var(--heat-alpha))), var(--floor);
+}
+.tile.heat.entrance-tile {
+  background: linear-gradient(rgba(185, 38, 66, var(--heat-alpha)), rgba(185, 38, 66, var(--heat-alpha))), var(--prompt-bg);
+}
+.tile.heat.exit-tile {
+  background: linear-gradient(rgba(185, 38, 66, var(--heat-alpha)), rgba(185, 38, 66, var(--heat-alpha))), var(--prompt-bg);
+}
+.tile.recent-hit .hero-mark { animation: hero-hit .34s ease-out; }
+@keyframes hero-hit { 0%, 55% { color: #ff5151; transform:scale(1.3); } 100% { color:#fff; transform:scale(1); } }
+.tile.hero .resource { visibility: hidden; }
+.tile .hero-mark {
+  position:absolute; inset:0;
+  display:grid; place-items:center;
+  font-size:clamp(24px,8vw,39px);
+  font-weight:900; line-height:1;
+  color:var(--text);
+  text-shadow:0 1px 2px #111, 0 0 5px #111;
+  z-index:4;
+  pointer-events:none;
+}
+
+.hero-bonus-pop { color: var(--mint); z-index: 16; }
+.tile.attack-windup .hero-mark { animation: attack-lunge 220ms ease-out both; }
+.tile.attack-target .monster-mark { animation: attack-hit 220ms ease-out both; }
+@keyframes attack-lunge {
+  0% { transform:translate(0,0) scale(1); }
+  50% { transform:translate(var(--attack-x),var(--attack-y)) scale(1.15); }
+  100% { transform:translate(0,0) scale(1); }
+}
+@keyframes attack-hit {
+  0% { filter:brightness(1); }
+  45% { filter:brightness(2); }
+  100% { filter:brightness(1); }
+}
+#version { font-size: 10px; color: #9fb7a5; text-align: right; }
+.mobile-warning { color: #ff5b65; font-size: clamp(11px, 3vw, 14px); font-weight: 700; font-synthesis: weight; }
+.bottom-hud { min-height: 10px; }
+.tile .monster-mark, .tile .key-mark, .tile .lumen-mark { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: clamp(20px, 7vw, 33px); z-index: 3; pointer-events: none; }
+.tile .lumen-mark { color: var(--health); font-size: clamp(25px, 8vw, 40px); background: #fff; border:0; border-radius:3px; }
+.tile.heat .key-mark {
+  background: linear-gradient(rgba(185, 38, 66, var(--heat-alpha)), rgba(185, 38, 66, var(--heat-alpha))), var(--gold);
+}
+.tile.monster-tile { --enemy-color: var(--mint); }
+.tile.heat .lumen-mark {
+  background: linear-gradient(rgba(185, 38, 66, var(--heat-alpha)), rgba(185, 38, 66, var(--heat-alpha))), #fff;
+}
+.tile .monster-mark { color: var(--prompt-bg); background: var(--enemy-color); border: 0; border-radius: 3px; box-shadow: none; }
+.tile.aggro .monster-mark { background: var(--health); }
+.tile .key-mark { color: #1b2d25; background: var(--gold); border: 2px solid #f2e8d2; border-radius: 3px; }
+.tile.monster-tile .resource, .tile.key-tile .resource, .tile.lumen-tile .resource { visibility: hidden; }
+
+#flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 20;
+}
+#flash.invalid { background: rgba(105,65,80,.45); animation: flash 130ms ease-out; }
+#flash.blocked { background: rgba(70,95,115,.60); animation: flash 160ms ease-out; }
+#flash.enemy-hit { background: #bd203d55; animation: flash 180ms ease-out; }
+#flash.starving { background: rgba(200,30,30,.62); animation: flash 180ms ease-out; }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+
+.results {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0,0,0,.72);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+.results.hidden { display: none; }
+.results-panel {
+  width: min(86%, 330px);
+  background: rgba(20,47,39,.98);
+  border: 1px solid #6b8068;
+  border-radius: 12px;
+  padding: 18px;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0,0,0,.4);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.results-panel h2 { margin: 0 0 8px; font-size: 26px; }
+.result-cause { margin: 4px 0 12px; font-size: 13px; color: var(--muted); }
+.results-panel .score { font-size: 21px; margin-bottom: 14px; }
+.escape-bonus { color: var(--gold); font-size: 12px; margin-top: 5px; }
+.results-list { display: grid; gap: 5px; text-align: left; margin: 0 auto 16px; width: fit-content; }
+.results-panel button { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #718c6c; background: #34563e; color: var(--text); }
+
+@media (orientation: landscape) and (max-height: 540px) {
+  #app { width: min(74vh, 520px); gap: 4px; padding-top: 4px; padding-bottom: 4px; }
+  .top-hud { min-height: 28px; }
+  .stats-hud { min-height: 60px; }
+}
+
+
+.tile.frozen-dark .monster-mark { background:#5193e3; }
+.tile.frozen-light .monster-mark { background:#77b5df; }
+
+/* Reset 4.3 HUD arrangement with an independent Attack card. */
+.top-hud { min-height: 40px; }
+.game-title { display:flex; flex-direction:column; justify-content:center; gap:2px; min-width:0;
+  font-size:clamp(10px,2.8vw,14px); line-height:1.14; letter-spacing:.025em; color:#f3e7d0; }
+.game-title span:first-child { color:var(--gold); }
+#new-game { font-size:clamp(11px,3.1vw,14px); }
+.stats-hud { display:flex; flex-direction:column; gap:6px; }
+.primary-stats {
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0, 1fr)) minmax(0, .15fr) repeat(2, minmax(0, .71fr));
+  gap:clamp(4px,1.4vw,8px);
+  padding-inline:2px;
+}
+.key-stack { grid-column:6; }
+.stat-tile { position:relative; min-width:0; height:clamp(53px,18.1vw,93px); border:2px solid var(--tile-border);
+  background:transparent; border-radius:6px; display:flex; justify-content:center; align-items:center;
+  color:var(--tile-border); padding:4px; overflow:hidden; }
+.stat-icon { width:clamp(31px,9.6vw,48px); height:clamp(31px,9.6vw,48px); display:block; flex:none;
+  margin-bottom:10px; filter:drop-shadow(0 1px 1px #07120a); }
+.stat-icon.game-glyph { display: grid; place-items: center; font-size: clamp(25px, 8vw, 42px); line-height: 1; }
+.stat-label {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: clamp(8px, 2.5vw, 12px);
+  line-height: 1;
+  font-weight: 800;
+  color: var(--text);
+}
+.stat-tile:has(.stat-label) { padding-top: 12px; }
+.stat-tile:has(.stat-label) .stat-icon { width: clamp(24px, 8vw, 40px); height: clamp(24px, 8vw, 40px); font-size: clamp(23px, 7vw, 36px); }
+.stat-magic .cast-indicator, .stat-attack .attack-boost { top: 15px; }
+.stat-tile .stat-number { position:absolute; bottom:3px; right:5px; font-size:clamp(12px,3.8vw,17px);
+  line-height:1; font-weight:900; font-variant-numeric:tabular-nums; color:#fff1d9;
+  text-shadow:0 1px 2px #0d1d11; white-space:nowrap; }
+.stat-tile .stat-number small { font-size:.61em; font-weight:700; color:var(--tile-border); }
+.stat-magic { --tile-border:var(--magic); width:100%; cursor:default; appearance:none; font:inherit; }
+.stat-magic:disabled { opacity:1; }
+.stat-magic .cast-indicator { position:absolute; top:3px; right:4px; font-size:clamp(8px,2vw,10px);
+  font-weight:900; letter-spacing:.05em; color:#fff2bc; display:none; }
+.stat-magic.ready { cursor:pointer; background:#3b304a; border-color:var(--magic-bright);
+  box-shadow:0 0 8px #a56beb65;
+  animation:spatula-pulse 2.4s ease-in-out infinite; }
+.stat-magic.ready .cast-indicator { display:block; }
+.stat-magic.ready .stat-icon { filter:drop-shadow(0 0 6px #ffe4a1); }
+.stat-magic.ready:focus-visible { outline:3px solid white; outline-offset:2px; }
+.stat-magic.ready:disabled { animation:none; cursor:wait; }
+@keyframes spatula-pulse {
+  50% { transform:scale(1.025); box-shadow:0 0 13px #a56bebaa; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stat-magic.ready { animation:none; }
+}
+.stat-attack.boosted .attack-number { color:var(--mint); transform:scale(1.14); transform-origin:bottom right; }
+.stat-attack .attack-boost { position:absolute; top:3px; left:4px; font-size:clamp(8px,2.2vw,11px);
+  font-weight:900; color:var(--mint); display:none; }
+.stat-attack.boosted .attack-boost { display:block; }
+.stat-moves { --tile-border:var(--moves); }
+.stat-health { --tile-border:var(--health); }
+.stat-objective { --tile-border:#397053; border:3px solid var(--tile-border); }
+.stat-objective .stat-icon { width:clamp(27px,8.5vw,43px); height:clamp(27px,8.5vw,43px);
+  margin-bottom:2px; opacity:.40; filter:grayscale(1) sepia(.35) brightness(.70); }
+.stat-objective .objective-question { position:absolute; right:5px; bottom:3px; color:#b0b7a2;
+  font-size:clamp(14px,4.2vw,20px); font-weight:900; }
+.stat-objective.collected { --tile-border:var(--gold); border-color:var(--gold); background:#344b31; }
+.stat-objective.collected .stat-icon { opacity:1; filter:drop-shadow(0 0 5px #f6e4a077); }
+.stat-objective.collected .objective-question { display:none; }
+.stat-objective.santa-collected { border-color:var(--health); background:#3f3b2e; }
+.stat-objective.santa-collected .stat-icon { filter:drop-shadow(0 0 5px #fff3d2aa); }
+.secondary-stats { display:flex; gap:clamp(8px,3vw,16px); align-items:center;
+  min-height:17px; padding-inline:2px; font-size:clamp(10px,2.8vw,13px);
+  color:var(--muted); white-space:nowrap; }
+.secondary-stats b { color:#f3e5c5; font-weight:900; }
+.secondary-stats .score-text { color:var(--gold); margin-left:auto; }
+@media(max-width:350px) {
+  .stat-tile:not(.stat-objective) { border-width:1.5px; }
+  .header-actions { gap:6px; }
+  .stat-icon { margin-bottom:9px; }
+  .stat-tile .stat-number { right:3px; bottom:3px; }
+  .game-title { letter-spacing:-.02em; }
+}
+@media (orientation:landscape) and (max-height:540px) {
+  .stat-tile { height:60px; }
+  .stat-icon { height:30px; width:30px; }
+}
+.stat-attack { --tile-border: var(--text); }
+.stat-attack .stat-icon, .stat-attack .attack-number { color: var(--text); }
+.stat-attack .attack-boost { top: 15px; }
+.stat-magic .cast-indicator { top: 15px; right: 3px; }
+.stat-magic .stat-number { color: var(--magic-bright); }
+.stat-objective .stat-icon.game-glyph { display: grid; place-items: center; }
+
+.game-glyph, .tile .resource, .hero-mark, .key-mark, .lumen-mark,
+.monster-letter, .hp-number, .reward-pop, .passage-mark {
+  font-family: "Dungeon DejaVu";
+  font-style: normal;
+  font-weight: 400 !important;
+  font-synthesis: none;
+  font-variant-emoji: text;
+  line-height: 1;
+}
+.icon-guide .game-glyph { display: inline-grid; place-items: center; }
+.tile .monster-mark { display: block; }
+.monster-letter {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: clamp(23px, 7.2vw, 37px); transform: translateY(-1px);
+}
+.tile.warrior .monster-letter { font-size: clamp(27px, 8.6vw, 44px); }
+.hp-number {
+  position: absolute; right: 2px; bottom: 1px;
+  font-size: clamp(9px, 2.7vw, 12px); line-height: 1;
+}
+[data-glyph="guard"] { color: var(--mint); }
+[data-glyph="warrior"] { color: var(--mint); font-size: 1.3em; }
+.tile .resource, .hero-mark, .key-mark, .lumen-mark { display: grid; place-items: center; }
+.tile .lumen-mark { font-size: clamp(23px, 7vw, 36px); }
+#font-status { margin: 24px; color: var(--text); }
+.font-loading #app { visibility: hidden; }
+
+.stat-attack .attack-boost {
+  top: auto; left: auto; bottom: 3px; right: 5px;
+  font-size: clamp(10px, 3vw, 14px);
+}
+.stat-attack.boosted .attack-number { transform-origin: center; }
+.key-stack {
+  display: grid; grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 3px; min-width: 0;
+  height: clamp(53px,18.1vw,93px);
+}
+.key-stack .stat-tile { height: auto; padding: 9px 1px 0; border-width: 2px; }
+.key-stack .stat-icon.game-glyph {
+  width: auto; height: auto; margin: 0;
+  font-size: clamp(12px, 3.6vw, 18px);
+}
+.objective-level {
+  position: absolute; top: 2px; left: 0; right: 0;
+  text-align: center; line-height: 1; white-space: nowrap;
+  font-size: clamp(6px, 1.65vw, 9px); color: var(--muted);
+}
+.key-stack .objective-question { right: 2px; bottom: 1px; font-size: clamp(9px, 2.5vw, 12px); }
+#santa-tile .stat-icon { margin-top: 7px; }
+.secondary-stats { gap: clamp(4px, 1.4vw, 8px); font-size: clamp(8px, 2.3vw, 12px); }
+.cookie-counter { white-space: nowrap; }
+@media (orientation:landscape) and (max-height:540px) { .key-stack { height:60px; } }
+
+/* Approved four-panel Help; scoped to the existing dialog. */
+#help-dialog{--pine:#144636;--prompt:#0e271f;--ivory:#f2e8d2;--muted:#b8c7b4;--tile:#344d3c;--mint:#69dfa2;--gold:#f0b83f;--magic:#a56beb;--health:#d93450;--moves:#e67a45;--cookie:#d7ae75;font:400 13px/1.5 "Dungeon DejaVu";color:var(--ivory)}
+#help-dialog [hidden]{display:none!important}
+#help-dialog button{font:inherit;color:var(--ivory);background:#1d623f;border:1px solid #527a59;border-radius:7px;min-height:44px;padding:7px 10px;cursor:pointer;touch-action:manipulation}
+#help-dialog button:focus-visible{outline:3px solid var(--ivory);outline-offset:2px}
+#help-dialog button:disabled{opacity:.35;cursor:default}
+#help-dialog p{margin:0 0 12px}
+#help-dialog p:last-child{margin-bottom:0}
+#help-dialog{padding:0;border:1px solid #527a59;border-radius:12px;color:var(--ivory);background:var(--pine);width:calc(100% - 48px);max-width:500px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:hidden}
+#help-dialog::backdrop{background:rgba(4,17,13,.8)}
+#help-dialog .help-frame{display:flex;flex-direction:column;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px)}
+#help-dialog .guide-header{padding:15px 22px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;background:var(--prompt)}
+#help-dialog #page-count{font-size:10px;color:var(--muted);margin:0 0 2px}
+#help-dialog #guide-title{font-size:16px;line-height:1.3;margin:0;font-weight:400}
+#help-dialog #close-help{background:transparent;padding:7px 9px;flex:none;font-size:11px}
+#help-dialog #help-body{padding:18px 22px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0;max-height:610px;scrollbar-color:#527a59 var(--pine)}
+#help-dialog .help-page{margin:0;min-width:0}
+#help-dialog h3{font-size:14px;line-height:1.3;margin:18px 0 9px;font-weight:400;color:var(--gold)}
+#help-dialog .story-title{margin-top:0;font-size:18px}
+#help-dialog strong{font-weight:400;color:#fff1d9}
+#help-dialog .guide-row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:13px;align-items:center;margin-bottom:16px}
+#help-dialog .guide-row h3{margin:0 0 4px;font-size:13px}
+#help-dialog .guide-row p{margin:0;line-height:1.45}
+#help-dialog .sample{position:relative;width:58px;height:58px;display:grid;place-items:center;background:var(--tile);border-radius:3px;font:400 33px/1 "Dungeon DejaVu";font-synthesis:none;font-variant-emoji:text;flex:none}
+#help-dialog .hero-sample{color:var(--ivory);background:#344d3c}
+#help-dialog .santa-sample{color:#1b2d25;background:var(--gold);border:2px solid var(--ivory)}
+#help-dialog .enemy{background:var(--mint);color:var(--prompt)}
+#help-dialog .enemy-letter{font-size:37px;transform:translateY(-1px)}
+#help-dialog .warrior .enemy-letter{font-size:44px}
+#help-dialog .enemy-hp{position:absolute;right:3px;bottom:2px;font-size:12px;line-height:1;color:var(--prompt)}
+#help-dialog .moves{color:var(--moves)}
+#help-dialog .health{color:var(--health);font-size:31px}
+#help-dialog .magic{color:var(--magic);font-size:38px}
+#help-dialog .cookies{color:var(--cookie);font-size:31px}
+#help-dialog .summoning{color:var(--mint);font-size:38px}
+#help-dialog .key{color:#1b2d25;background:var(--gold);border:2px solid var(--ivory)}
+#help-dialog .present{color:var(--health);background:#fff;font-size:36px}
+#help-dialog .passage{background:var(--prompt);border:1px solid var(--gold);color:var(--gold);padding-bottom:10px}
+#help-dialog .up{border-color:#9abdb3;color:#b4d7ce}
+#help-dialog .passage small{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;line-height:1}
+#help-dialog .callout{margin:18px 0 0;padding:12px;background:var(--prompt);border-radius:7px;font-size:12px;line-height:1.5;color:var(--muted)}
+#help-dialog .warning{color:#ffae90}
+#help-dialog .guide-footer{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;padding:8px;background:var(--prompt)}
+#help-dialog .guide-footer>button{font-size:11px;min-width:100px;padding-inline:8px}
+@media(max-height:650px){#help-dialog{font-size:12px}#help-dialog #help-body{padding:12px 20px}#help-dialog .guide-row{margin-bottom:12px;grid-template-columns:52px minmax(0,1fr);gap:11px}#help-dialog .sample{width:52px;height:52px}#help-dialog .guide-header{padding:10px 20px}#help-dialog .callout{margin-top:12px;padding:10px}}
+@media(prefers-reduced-motion:no-preference){#help-dialog button{transition:background-color .15s}}
+
+/* First-visit instructions; no changes to the board or HUD layout. */
+.first-visit-banner { padding: 14px 16px; border: 1px solid #527a59; border-radius: 8px; background: var(--prompt-bg); font-size: clamp(12px, 3.2vw, 14px); line-height: 1.5; }
+.first-visit-banner[hidden] { display: none; }
+.first-visit-banner h2 { margin: 0 0 8px; font-size: 1.1em; font-weight: 400; color: var(--gold); }
+.first-visit-banner p { margin: 0 0 8px; }
+.first-visit-banner button { min-height: 44px; padding: 6px 12px; border: 1px solid #527a59; border-radius: 7px; color: var(--text); background: #1d623f; cursor: pointer; }
+.first-visit-banner button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.first-visit-banner #intro-help { background: transparent; padding: 0 8px; min-width: 36px; }
+  </style>
+</head>
+<body class="font-loading">
+  <p id="font-status" role="status">Loading game font…</p>
+  <main id="app">
+    <header class="hud top-hud">
+      <div class="game-title"><span>MRS. CLAUS'S</span><span>DUNGEON MATCH</span></div>
+      <div class="header-actions">
+        <button id="show-help" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
+        <button id="new-game" type="button">New game</button>
+      </div>
+    </header>
+    <div class="hud stats-hud">
+      <div class="primary-stats" aria-label="Attack, magic, moves, health and objectives">
+        <div id="attack-tile" class="stat-tile stat-attack" role="img" aria-label="2 attack strength">
+          <span class="stat-label">Attack</span>
+          <span class="stat-icon game-glyph attack-number" id="attack-count" aria-hidden="true">2</span>
+          <span class="attack-boost" id="attack-boost" aria-hidden="true">+0</span>
+        </div>
+        <button id="spatula-button" class="stat-tile stat-magic" type="button" disabled aria-label="Magic, 0 of 5 charge">
+          <span class="stat-label">Magic</span>
+          <span class="stat-icon game-glyph" data-resource="bombs" aria-hidden="true"></span>
+          <span class="cast-indicator" aria-hidden="true">CAST</span>
+          <span class="stat-number" id="magic-count">0/5</span>
+        </button>
+        <div class="stat-tile stat-moves" id="moves-tile" role="img" aria-label="30 turns remaining">
+          <span class="stat-label">Moves</span>
+          <span class="stat-icon game-glyph" data-resource="food" aria-hidden="true"></span>
+          <span class="stat-number" id="move-count">30</span>
+        </div>
+        <div class="stat-tile stat-health" id="health-tile" role="img" aria-label="9 of 9 health">
+          <span class="stat-label">Health</span>
+          <span class="stat-icon game-glyph" data-resource="health" aria-hidden="true"></span>
+          <span class="stat-number" id="health-count">9/9</span>
+        </div>
+        <div class="key-stack">
+          <div class="stat-tile stat-objective" id="key-tile" role="img" aria-label="Level 1 key not collected">
+            <span class="objective-level">Level 1</span>
+            <span class="stat-icon game-glyph" data-glyph="key" aria-hidden="true"></span>
+            <span class="objective-question" aria-hidden="true">?</span>
+          </div>
+          <div class="stat-tile stat-objective" id="key-two-tile" role="img" aria-label="Level 2 key not collected">
+            <span class="objective-level">Level 2</span>
+            <span class="stat-icon game-glyph" data-glyph="key" aria-hidden="true"></span>
+            <span class="objective-question" aria-hidden="true">?</span>
+          </div>
+        </div>
+        <div class="stat-tile stat-objective" id="santa-tile" role="img" aria-label="Level 3 Santa not rescued">
+          <span class="objective-level">Level 3</span>
+          <span class="stat-icon game-glyph" data-glyph="santa" aria-hidden="true"></span>
+          <span class="objective-question" aria-hidden="true">?</span>
+        </div>
+      </div>
+      <div class="secondary-stats" aria-label="Level, presents, cookies and score">
+        <span>LEVEL <b id="level-count">1/3</b></span>
+        <span>PRESENTS <b id="lumen-count">0/3</b></span>
+        <span class="cookie-counter">COOKIES <b id="cookie-count">0</b></span>
+        <span class="score-text">SCORE <b id="score-count">0</b></span>
+      </div>
+    </div>
+    <button id="return-spells" type="button" hidden>Back to Spells</button>
+    <div id="status" class="hud" role="status">Find the key, then escape.</div>
+
+    <aside id="first-visit-banner" class="first-visit-banner" aria-labelledby="intro-title" hidden>
+      <h2 id="intro-title">You are <span class="game-glyph">@</span> Mrs. Claus!</h2>
+      <p>Swap tiles to match three in a row. Each match moves you—or attacks a monster—in the direction you swiped.</p>
+      <p>Dark green tiles are walls. Tap <button id="intro-help" type="button" aria-label="Open the full guide">?</button> for the full guide.</p>
+      <button id="dismiss-intro" type="button">Got it!</button>
+    </aside>
+
+    <section id="board-wrap" aria-label="Match Three board">
+      <div id="board"></div>
+      <div id="match-fx" aria-hidden="true"></div>
+      <div id="flash" aria-hidden="true"></div>
+      <div id="results" class="results hidden" role="dialog" aria-modal="true"></div>
+      <div id="spell-panel" class="results hidden" role="dialog" aria-modal="true" aria-label="Choose a spell"></div>
+    </section>
+
+    <footer class="hud bottom-hud"><div id="version">Reset 4.15 · <strong class="mobile-warning">YOU NEED TO BE ON MOBILE</strong></div></footer>
+  </main>
+  <dialog id="restart-dialog" class="results-panel" aria-labelledby="restart-title" aria-describedby="restart-message">
+    <h2 id="restart-title">New game</h2>
+    <p id="restart-message">Are you sure you want to start a new game?</p>
+    <form method="dialog" class="restart-actions">
+      <button value="cancel" autofocus>Cancel</button>
+      <button value="restart">Start new game</button>
+    </form>
+  </dialog>
+  <dialog id="help-dialog" aria-labelledby="guide-title">
+  <div class="help-frame">
+   <header class="guide-header"><div><p id="page-count" aria-live="polite" aria-atomic="true">1 / 4</p><h2 id="guide-title">Story &amp; how to play</h2></div><button type="button" id="close-help" aria-label="Close help">Close</button></header>
+   <div id="help-body">
+    <section class="help-page" aria-label="Story and how to play">
+     <h3 class="story-title">Santa’s been kidnapped!</h3>
+     <p>You were halfway through your Christmas baking when Santa was taken to the Gingerbread Dungeon. Now you’re off to rescue him, armed with your <strong>melee spatula</strong> and an unpredictable magical cookbook.</p>
+     <p>The cookbook holds five spells—but you never know which two it will offer.</p>
+     <h3>How to play</h3>
+     <p>Swipe a resource toward a neighboring tile to swap them. Match three or more in a horizontal or vertical line.</p>
+     <p>A successful match moves Mrs. Claus one tile in your swipe direction—or attacks the enemy blocking her way. You can swipe diagonally, too.</p>
+     <p class="callout">Find the keys. Rescue Santa. Reach the exit.</p>
+    </section>
+    <section class="help-page" aria-label="Characters" hidden>
+     <div class="guide-row"><div class="sample hero-sample" aria-hidden="true">@</div><div><h3>Mrs. Claus</h3><p>That’s you! Your melee spatula starts with <strong>2 Attack</strong>. Cascades can boost your attack for that turn.</p></div></div>
+     <div class="guide-row"><div class="sample santa-sample" aria-hidden="true">S</div><div><h3>Santa</h3><p>Find him on Level 3, then bring him to the exit.</p></div></div>
+     <div class="guide-row"><div class="sample enemy guard" aria-hidden="true"><span class="enemy-letter">⚉</span><span class="enemy-hp">2</span></div><div><h3>Guard</h3><p>Attacks above, below, left, and right.</p></div></div>
+     <div class="guide-row"><div class="sample enemy warrior" aria-hidden="true"><span class="enemy-letter">⚉</span><span class="enemy-hp">4</span></div><div><h3>Warrior</h3><p>Attacks all eight surrounding tiles, including diagonals.</p></div></div>
+     <p class="callout">Small numbers show enemy HP. Red enemy tiles mean they’re hunting you. Red floor tiles warn of enemy attacks. Walls block attacks around corners.</p>
+    </section>
+    <section class="help-page" aria-label="Matchable resources" hidden>
+     <div class="guide-row"><div class="sample moves" aria-hidden="true">⚡︎</div><div><h3>Moves</h3><p>Gain more moves. Every successful swipe spends one. Run out and your adventure ends.</p></div></div>
+     <div class="guide-row"><div class="sample health" aria-hidden="true">♥︎</div><div><h3>Health</h3><p>Recover health, up to 9.</p></div></div>
+     <div class="guide-row"><div class="sample magic" aria-hidden="true">✦</div><div><h3>Magic</h3><p>At <strong>5/5</strong>, tap Magic. Your cookbook offers <strong>two random spells from its five spells</strong>. Choose one to cast.</p></div></div>
+     <div class="guide-row"><div class="sample cookies" aria-hidden="true">◉</div><div><h3>Cookies</h3><p>Earn 10 points per cookie collected.</p></div></div>
+     <div class="guide-row"><div class="sample summoning" aria-hidden="true">✻</div><div><h3>Summoning</h3><p>These matches summon more enemies. Match carefully!</p></div></div>
+     <p class="callout">Falling resources can create extra matches called <strong>cascades</strong>.</p>
+    </section>
+    <section class="help-page" aria-label="Objectives and exits" hidden>
+     <div class="guide-row"><div class="sample key" aria-hidden="true">ĸ</div><div><h3>Keys</h3><p>Collect the key on Levels 1 and 2 to use the downstairs exit.</p></div></div>
+     <div class="guide-row"><div class="sample santa-sample" aria-hidden="true">S</div><div><h3>Rescue Santa</h3><p>On Level 3, find Santa and reach the final exit together.</p></div></div>
+     <div class="guide-row"><div class="sample present" aria-hidden="true">▨</div><div><h3>Presents</h3><p>Optional treasure worth <strong>500 points each</strong>. Collecting one means taking an extra risk!</p></div></div>
+     <div class="guide-row"><div class="sample passage up" aria-hidden="true">&lt;<small>UP</small></div><div><h3>Entrance / upstairs</h3><p>Where you entered. You can’t return to the previous level.</p></div></div>
+     <div class="guide-row"><div class="sample passage down" aria-hidden="true">&gt;<small>EXIT</small></div><div><h3>Downstairs / exit</h3><p>Your way forward once you have the key—or Santa.</p></div></div>
+     <p class="callout warning"><strong>Watch out!</strong> Collecting a key or rescuing Santa sounds the alarm. All enemies begin hunting you.</p>
+    </section>
+   </div>
+   <footer class="guide-footer"><button type="button" id="back">← Previous</button><button type="button" id="next">Next →</button></footer>
+  </div>
+ </dialog>
+
+  <script>
+const CONFIG = {
+  BOARD_COLS: 9,
+  BOARD_ROWS: 11,
+  ROOM_OPENING_MIN: 1,
+  ROOM_OPENING_MAX: 3,
+  ITEM_TYPES: ["food", "health", "monster", "gold", "bombs"],
+  ITEM_LABEL: { food: "\u26A1", health: "\u2665", monster: "\u273B", gold: "\u25C9", bombs: "\u2726" },
+  ITEM_COLOR: {
+    food: "#e67a45",       // Turns / candy-cane orange
+    health: "#d93450",     // cranberry
+    monster: "#69dfa2",    // mint; summoning resource, not monster sprite
+    gold: "#d7ae75",       // cookies; legacy data key retained
+    bombs: "#a56beb",     // purple Magic, intentionally preserved
+  },
+  DUNGEON_FLOOR: "floor",
+  DUNGEON_WALL: "wall",
+  DUNGEON_FLOOR_COLOR: "#344d3c",
+  DUNGEON_WALL_COLOR: "#0e271f",
+  PLAYER_COLOR: "#f2e8d2",
+  ENTRANCE_COLOR: "#9dbbb5",
+  EXIT_COLOR: "#f0b83f",
+  STARTING_HP: 9,
+  MAX_HP: 9,
+  STARTING_FOOD: 30,
+  MAX_MOVES: 60,
+  STAGE_COUNT: 3,
+  SUMMON_MATCHES_PER_SPAWN: 2,
+  MONSTER_MIN_HP: 1,
+  MONSTER_MAX_HP: 3,
+  STORAGE_CAP: 9,
+  MONSTER_START_COUNTS: { 1:3, 2:3, 3:5 },
+  BASE_ATTACK_DAMAGE: 2,
+  MONSTER_SIGHT_RADIUS: 3,
+  MONSTER_MEMORY_TURNS: 1,
+  MONSTER_KILL_SCORE: 30,
+  LUMEN_SCORE: 500,
+  COOKIE_SCORE: 10,
+  LUMEN_SCORE_CAP: 3,
+  MAGIC_THRESHOLD: 5, // Charge persists until the player activates the spatula.
+  MIN_SWIPE: 18,
+  MAX_CASCADE_WAVES: 250,
+  MATCH_REWARDS: {
+    food: { 3: 1, 4: 3, 5: 6 },
+    health: { 3: 1, 4: 2, 5: 4 },
+    monster: { 3: 1, 4: 2, 5: 5 },
+    gold: { 3: 1, 4: 2, 5: 4 },
+    bombs: { 3: 1, 4: 2, 5: 4 },
+  },
+};
+
+const DIRECTIONS = {
+  UP: [-1, 0],
+  UP_RIGHT: [-1, 1],
+  RIGHT: [0, 1],
+  DOWN_RIGHT: [1, 1],
+  DOWN: [1, 0],
+  DOWN_LEFT: [1, -1],
+  LEFT: [0, -1],
+  UP_LEFT: [-1, -1],
+};
+
+const defaultRng = () => Math.random();
+
+function seededRng(seed) {
+  // Mulberry32: tiny deterministic RNG for tests/replays.
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function choice(values, rng = defaultRng) {
+  return values[Math.floor(rng() * values.length)];
+}
+
+function randintInclusive(min, max, rng = defaultRng) {
+  return min + Math.floor(rng() * (max - min + 1));
+}
+
+function inBounds(row, col) {
+  return row >= 0 && row < CONFIG.BOARD_ROWS && col >= 0 && col < CONFIG.BOARD_COLS;
+}
+
+function generateDungeon({ rng = defaultRng, openingWidth = null } = {}) {
+  // Four compact rooms in a 2×2 arrangement, with one or two-tile
+  // doorways in each of the four separating wall segments.
+  const rows = CONFIG.BOARD_ROWS;
+  const cols = CONFIG.BOARD_COLS;
+  const ground = Array.from({ length: rows }, () =>
+    Array.from({ length: cols }, () => CONFIG.DUNGEON_WALL));
+  const dividerRow = Math.floor(rows / 2); // 5
+  const dividerCol = Math.floor(cols / 2); // 4
+  const rooms = [
+    { top: 1, bottom: dividerRow-1, left: 1, right: dividerCol-1 },
+    { top: 1, bottom: dividerRow-1, left: dividerCol+1, right: cols-2 },
+    { top: dividerRow+1, bottom: rows-2, left: 1, right: dividerCol-1 },
+    { top: dividerRow+1, bottom: rows-2, left: dividerCol+1, right: cols-2 },
+  ];
+  for (const room of rooms) {
+    for (let r=room.top;r<=room.bottom;r++)
+      for (let c=room.left;c<=room.right;c++) ground[r][c] = CONFIG.DUNGEON_FLOOR;
+  }
+  const openingCells = [];
+  function openSegment(fixed, min, max, horizontal) {
+    const available = max-min+1;
+    const width = openingWidth == null
+      ? randintInclusive(1, Math.min(2,available), rng)
+      : Math.max(1, Math.min(openingWidth,available));
+    const start = randintInclusive(min,max-width+1,rng);
+    for (let k=start;k<start+width;k++) {
+      const pos = horizontal ? [fixed,k] : [k,fixed];
+      ground[pos[0]][pos[1]] = CONFIG.DUNGEON_FLOOR;
+      openingCells.push(pos);
+    }
+  }
+  openSegment(dividerCol,1,dividerRow-1,false); // top pair
+  openSegment(dividerCol,dividerRow+1,rows-2,false); // bottom pair
+  openSegment(dividerRow,1,dividerCol-1,true); // left pair
+  openSegment(dividerRow,dividerCol+1,cols-2,true); // right pair
+
+  // Choose room-connected edge cells, leaving the board corners intact.
+  const doors=[];
+  rooms.forEach((room,index)=>{
+    for(let c=room.left;c<=room.right;c++) {
+      if(room.top===1) doors.push({pos:[0,c],room:index});
+      if(room.bottom===rows-2) doors.push({pos:[rows-1,c],room:index});
+    }
+    for(let r=room.top;r<=room.bottom;r++) {
+      if(room.left===1) doors.push({pos:[r,0],room:index});
+      if(room.right===cols-2) doors.push({pos:[r,cols-1],room:index});
+    }
+  });
+  const entrance=choice(doors,rng);
+  const distant=doors.filter(door=>door.room!==entrance.room &&
+    Math.abs(door.pos[0]-entrance.pos[0])+Math.abs(door.pos[1]-entrance.pos[1])>=Math.floor((rows+cols)/2));
+  const exit=choice(distant,rng);
+  const entrancePos=entrance.pos,exitPos=exit.pos;
+  ground[entrancePos[0]][entrancePos[1]]=CONFIG.DUNGEON_FLOOR;
+  ground[exitPos[0]][exitPos[1]]=CONFIG.DUNGEON_FLOOR;
+  return { ground,rooms,entrancePos,exitPos,entranceRoom:entrance.room,
+    exitRoom:exit.room,playerStart:[...entrancePos],dividerRow,dividerCol,openingCells };
+}
+
+function roomIndex(layout,row,col) {
+  return layout.rooms.findIndex(room => row>=room.top && row<=room.bottom &&
+    col>=room.left && col<=room.right);
+}
+
+function entranceRoomIndex(layout) {
+  if (Number.isInteger(layout.entranceRoom)) return layout.entranceRoom;
+  const [r,c]=layout.entrancePos;
+  for(const [dr,dc] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) {
+    const room=roomIndex(layout,r+dr,c+dc);
+    if(room>=0)return room;
+  }
+  return -1;
+}
+
+function isWalkable(layout, row, col) {
+  return inBounds(row, col) && layout.ground[row][col] === CONFIG.DUNGEON_FLOOR;
+}
+
+function isWall(layout, row, col) {
+  return inBounds(row, col) && layout.ground[row][col] === CONFIG.DUNGEON_WALL;
+}
+
+function allWalkableConnected(layout) {
+  const floors = [];
+  for (let r = 0; r < CONFIG.BOARD_ROWS; r++) {
+    for (let c = 0; c < CONFIG.BOARD_COLS; c++) {
+      if (isWalkable(layout, r, c)) floors.push([r, c]);
+    }
+  }
+  if (!floors.length) return false;
+
+  const key = ([r, c]) => `${r},${c}`;
+  const floorSet = new Set(floors.map(key));
+  const seen = new Set([key(floors[0])]);
+  const stack = [floors[0]];
+  while (stack.length) {
+    const [r, c] = stack.pop();
+    for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const n = [r + dr, c + dc];
+      const k = key(n);
+      if (floorSet.has(k) && !seen.has(k)) {
+        seen.add(k);
+        stack.push(n);
+      }
+    }
+  }
+  return seen.size === floorSet.size;
+}
+
+function generateItemGrid({ layout = null, rows = CONFIG.BOARD_ROWS, cols = CONFIG.BOARD_COLS, rng = defaultRng } = {}) {
+  const grid = [];
+  for (let r = 0; r < rows; r++) {
+    const row = [];
+    for (let c = 0; c < cols; c++) {
+      // Entrance and exit are permanent empty terrain cells; walls remain matchable.
+      if (layout && ((r === layout.entrancePos[0] && c === layout.entrancePos[1]) ||
+                     (r === layout.exitPos[0] && c === layout.exitPos[1]))) {
+        row.push(null);
+        continue;
+      }
+      const forbidden = new Set();
+      if (c >= 2 && row[c - 1] === row[c - 2]) forbidden.add(row[c - 1]);
+      if (r >= 2 && grid[r - 1][c] === grid[r - 2][c]) forbidden.add(grid[r - 1][c]);
+      const choices = CONFIG.ITEM_TYPES.filter((item) => !forbidden.has(item));
+      if (!choices.length) throw new Error("ITEM_TYPES cannot produce a stable starting board");
+      row.push(choice(choices, rng));
+    }
+    grid.push(row);
+  }
+  return grid;
+}
+
+function coordKey([r, c]) { return `${r},${c}`; }
+
+function maskedGrid(itemGrid, blockedCells = []) {
+  const blocked = new Set(blockedCells.map(coordKey));
+  return itemGrid.map((row, r) => row.map((item, c) => blocked.has(`${r},${c}`) ? null : item));
+}
+
+const MATCH_AXES = [
+  { dr:0, dc:1, name:"horizontal" },
+  { dr:1, dc:0, name:"vertical" },
+];
+
+function findMatchRuns(grid) {
+  if (!grid.length || !grid[0].length) return [];
+  const rows=grid.length,cols=grid[0].length,runs=[];
+  const inside=(r,c)=>r>=0 && r<rows && c>=0 && c<cols;
+  for (const {dr,dc} of MATCH_AXES) {
+    for (let r=0;r<rows;r++) for (let c=0;c<cols;c++) {
+      const kind=grid[r][c];
+      if (kind==null) continue;
+      // A run starts only where its predecessor differs (or is off-board).
+      const pr=r-dr,pc=c-dc;
+      if (inside(pr,pc) && grid[pr][pc]===kind) continue;
+      const run=[];
+      for (let nr=r,nc=c;inside(nr,nc) && grid[nr][nc]===kind;nr+=dr,nc+=dc)
+        run.push([nr,nc]);
+      if (run.length>=3) runs.push(run);
+    }
+  }
+  return runs;
+}
+
+function runOrientation(run) {
+  const dr=run[1][0]-run[0][0],dc=run[1][1]-run[0][1];
+  return MATCH_AXES.find(axis=>axis.dr===dr && axis.dc===dc).name;
+}
+
+function matchSummary(state) {
+  const summary={total:0,diagonal:0,clearedTiles:0,waves:state.stats.matchWaves.length,
+    cascadeWaves:0,longestCascade:0,
+    byOrientation:Object.fromEntries(MATCH_AXES.map(a=>[a.name,0])),
+    byResource:Object.fromEntries(CONFIG.ITEM_TYPES.map(kind=>[kind,0])),
+    byLength:{},byStage:{},bySource:{}};
+  for (const wave of state.stats.matchWaves) {
+    summary.clearedTiles+=wave.clearedTiles;
+    if (wave.wave>1) summary.cascadeWaves++;
+    summary.longestCascade=Math.max(summary.longestCascade,wave.wave);
+    for (const run of wave.runs) {
+      summary.total++;
+      summary.byOrientation[run.orientation]++;
+      summary.byResource[run.kind]++;
+      summary.byLength[run.length]=(summary.byLength[run.length]||0)+1;
+      summary.byStage[wave.stage]=(summary.byStage[wave.stage]||0)+1;
+      summary.bySource[wave.source]=(summary.bySource[wave.source]||0)+1;
+      if (run.orientation.startsWith("diagonal")) summary.diagonal++;
+    }
+  }
+  return summary;
+}
+
+function runData(state) {
+  return {version:"4.15",won:state.gameWon,completed:state.gameWon || state.gameOver,enemyTypes:{basic:"Guard",advanced:"Warrior"},magicThreshold:CONFIG.MAGIC_THRESHOLD,spellDefinitions:SPELLS,cookiesCollected:state.stats.resourcesCollected.gold,outcome:state.gameWon ? "rescued" : state.gameOverReason || "in-progress",
+    stage:state.stage,alarmActive:state.alarmActive,keyDiscovered:state.keyDiscovered,lumenDiscovered:state.lumenDiscovered,health:state.hp,resources:{...state.resources},score:scoreBreakdown(state),
+    matches:matchSummary(state),stats:state.stats};
+}
+
+function runSummary(state) {
+  const data=runData(state);
+  const {matchWaves,turnLog,...totals}=data.stats;
+  const stages=[];
+  for(let stage=1;stage<=state.stage;stage++) {
+    const turns=turnLog.filter(turn=>turn.stage===stage);
+    if(!turns.length)continue;
+    stages.push({stage,turns:turns.length,
+      healthOnEntry:turns[0].healthBefore,healthOnExit:turns.at(-1).healthAfter,
+      damageTaken:turns.reduce((sum,t)=>sum+(t.damageTaken||0),0),
+      chaseDamageTaken:turns.reduce((sum,t)=>sum+(t.chaseDamageTaken||0),0),
+      maxEnemies:Math.max(CONFIG.MONSTER_START_COUNTS[stage],
+        ...turns.map(turn=>turn.enemiesBefore ?? 0),
+        ...turns.filter(turn=>turn.nextStage===stage).map(turn=>turn.enemiesAfter ?? turn.enemies)),
+      objectiveDiscoveredAt:turns.find(turn=>turn.keyDiscovered)?.turn ?? null,
+      alarmAt:totals.alarmTriggers.find(alarm=>alarm.stage===stage)?.turn ?? null});
+  }
+  return {...data,exportType:"summary",stats:{...totals,stages,turnLog}};
+}
+
+function downloadRunData(state) {
+  const data=JSON.stringify(runData(state),null,2);
+  const blob=new Blob([data],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  const stamp=new Date().toISOString().replace(/[:.]/g,"-");
+  link.href=url;
+  link.download=`dungeon-match3-v4.15-${state.gameWon ? "rescued" : state.gameOverReason || "run"}-${stamp}.json`;
+  try {
+    document.body.appendChild(link);
+    link.click();
+  } finally {
+    link.remove();
+    // Leave Safari time to consume the Blob before releasing it.
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }
+}
+
+function resourcesForRunLength(itemType, length) {
+  if (!(itemType in CONFIG.MATCH_REWARDS)) throw new Error(`Unknown resource: ${itemType}`);
+  if (length < 3) return 0;
+  return CONFIG.MATCH_REWARDS[itemType][Math.min(length, 5)];
+}
+
+function swapCells(grid, a, b) {
+  const [ar, ac] = a;
+  const [br, bc] = b;
+  [grid[ar][ac], grid[br][bc]] = [grid[br][bc], grid[ar][ac]];
+}
+
+function activatedRunsAfterSwap(grid, a, b, blockedCells = []) {
+  swapCells(grid, a, b);
+  try {
+    const runs = findMatchRuns(maskedGrid(grid, blockedCells));
+    const ak = coordKey(a), bk = coordKey(b);
+    return runs.filter((run) => run.some((p) => {
+      const k = coordKey(p);
+      return k === ak || k === bk;
+    }));
+  } finally {
+    swapCells(grid, a, b);
+  }
+}
+
+function waterfallRefill(grid, matched, { fixedCells = [], dropDistances = null, rng = defaultRng } = {}) {
+  // Collapse matched resources downward by column, preserving order.
+  // Entrance/exit are permanent holes that split a column into segments.
+  const fixed = new Set(fixedCells.map(coordKey));
+  const changed = new Set();
+  const rows = grid.length, cols = grid[0].length;
+  for (const key of matched) {
+    const [r,c] = key.split(",").map(Number);
+    grid[r][c] = null;
+    changed.add(key);
+  }
+  for (let c=0;c<cols;c++) {
+    let bottom=rows-1;
+    while (bottom>=0) {
+      if (fixed.has(`${bottom},${c}`)) { grid[bottom][c]=null; bottom--; continue; }
+      let top=bottom;
+      while (top>0 && !fixed.has(`${top-1},${c}`)) top--;
+      const values=[];
+      for (let r=bottom;r>=top;r--) if (grid[r][c]!=null) values.push({value:grid[r][c],sourceRow:r});
+      let index=0;
+      let newIndex=0;
+      for (let r=bottom;r>=top;r--) {
+        const existing=index<values.length ? values[index++] : null;
+        const value=existing ? existing.value : choice(CONFIG.ITEM_TYPES,rng);
+        // Distance measured in whole board rows, so the UI can show actual gravity.
+        const sourceRow=existing ? existing.sourceRow : top-(++newIndex);
+        if (dropDistances && r>sourceRow) dropDistances[`${r},${c}`]=r-sourceRow;
+        if (grid[r][c] !== value) changed.add(`${r},${c}`);
+        grid[r][c]=value;
+      }
+      bottom=top-1;
+    }
+  }
+  return changed;
+}
+
+function resolveCascades(grid, { blockedCells = [], fixedCells = [], rewardCallback = null,
+  afterWave = null, onFall = null, onWave = null, rng = defaultRng } = {}) {
+  let waves=0, totalRuns=0, totalReplacements=0;
+  while (true) {
+    const blocked=typeof blockedCells === "function" ? blockedCells() : blockedCells;
+    const runs=findMatchRuns(maskedGrid(grid,blocked));
+    if (!runs.length) break;
+    if (++waves>CONFIG.MAX_CASCADE_WAVES) throw new Error("Cascade exceeded safety limit");
+    if (onWave) onWave("before", runs, null);
+    const matched=new Set();
+    for (const run of runs) {
+      const [r,c]=run[0];
+      if (rewardCallback) rewardCallback(grid[r][c],run.length);
+      for (const pos of run) matched.add(coordKey(pos));
+    }
+    const dropDistances = onWave ? {} : null;
+    const changed=waterfallRefill(grid,matched,{fixedCells,dropDistances,rng});
+    if (onFall) onFall(changed);
+    if (afterWave) afterWave();
+    if (onWave) onWave("after", runs, dropDistances);
+    totalRuns+=runs.length;
+    totalReplacements+=matched.size;
+  }
+  return { waves, runs:totalRuns, replacements:totalReplacements };
+}
+
+function startingResources() {
+  return { food: CONFIG.STARTING_FOOD, monster: 0, gold: 0, bombs: 0 };
+}
+
+function gainHealth(state, amount, source) {
+  const gained = Math.min(amount, Math.max(0, CONFIG.MAX_HP-state.hp));
+  const wasted = amount-gained;
+  state.hp += gained;
+  state.stats.healthGained += gained;
+  state.stats.healthWasted += wasted;
+  state.stats.healingBySource[source].gained += gained;
+  state.stats.healingBySource[source].wasted += wasted;
+  state.stats.peakHealth = Math.max(state.stats.peakHealth, state.hp);
+}
+
+function grantRunReward(state, itemType, runLength) {
+  // A full spatula makes further Magic matches worth zero, even across cascades.
+  const gained = itemType === "bombs" && state.magicReady ? 0 : resourcesForRunLength(itemType, runLength);
+  state.stats.resourcesCollected[itemType] += gained;
+  if (itemType === "health") {
+    gainHealth(state, gained, "matches");
+    return;
+  }
+  if (itemType === "monster") {
+    // Summon progress carries between matches and stages.
+    state.summonProgress += gained;
+    state.pendingSpawns += Math.floor(state.summonProgress / CONFIG.SUMMON_MATCHES_PER_SPAWN);
+    state.summonProgress %= CONFIG.SUMMON_MATCHES_PER_SPAWN;
+    return;
+  }
+  if(itemType === "bombs") {
+    state.resources.bombs=Math.min(CONFIG.MAGIC_THRESHOLD,state.resources.bombs+gained);
+    if(state.resources.bombs===CONFIG.MAGIC_THRESHOLD)state.magicReady=true;
+    return;
+  }
+  // Turns replenish up to the starting reserve; other resources retain their caps.
+  state.resources[itemType] = Math.max(state.resources[itemType],
+    Math.min(itemType === "food" ? CONFIG.MAX_MOVES : CONFIG.STORAGE_CAP, state.resources[itemType] + gained));
+}
+
+function occupiedCells(state) {
+  const occupied = [[state.playerRow, state.playerCol], ...state.monsters.map((m) => [m.row, m.col])];
+  if (!state.hasKey && state.keyDiscovered) occupied.push(state.keyPos);
+  if (state.lumenPos && state.lumenDiscovered) occupied.push(state.lumenPos);
+  return occupied;
+}
+
+function monsterAt(state, row, col) {
+  return state.monsters.find((m) => m.row === row && m.col === col);
+}
+
+function buildMatchBoard(state) {
+  return maskedGrid(state.itemGrid, occupiedCells(state));
+}
+
+function keyIsAt(state, row, col) {
+  return !state.hasKey && state.keyPos[0] === row && state.keyPos[1] === col;
+}
+
+function keyIsVisible(state,row,col) {
+  return state.keyDiscovered && keyIsAt(state,row,col);
+}
+
+function discoverObjective(state) {
+  let discovered=false;
+  const nearby=pos=>pos && Math.max(Math.abs(state.playerRow-pos[0]),Math.abs(state.playerCol-pos[1]))<=1 &&
+    hasLineOfSight(state.dungeon,state.playerRow,state.playerCol,...pos);
+  if(!state.hasKey && !state.keyDiscovered && nearby(state.keyPos)) {
+    state.keyDiscovered=true;discovered=true;
+    state.lastEvent=state.stage===CONFIG.STAGE_COUNT ? "SANTA SPOTTED!" : "KEY SPOTTED!";
+  }
+  return discovered;
+}
+
+function distanceToExit(state) {
+  const queue = [[state.playerRow, state.playerCol, 0]];
+  const visited = new Set([coordKey([state.playerRow, state.playerCol])]);
+  for (const [r, c, distance] of queue) {
+    if (r === state.dungeon.exitPos[0] && c === state.dungeon.exitPos[1]) return distance;
+    for (const [dr, dc] of Object.values(DIRECTIONS)) {
+      const nr=r+dr, nc=c+dc, key=coordKey([nr,nc]);
+      if (visited.has(key) || !isWalkable(state.dungeon,nr,nc) || !clearDiagonal(state.dungeon,r,c,nr,nc)) continue;
+      visited.add(key);
+      queue.push([nr,nc,distance+1]);
+    }
+  }
+  return null;
+}
+
+function triggerAlarm(state) {
+  if(state.alarmActive)return;
+  state.alarmActive=true;
+  state.stats.alarmTriggers.push({stage:state.stage,turn:state.stats.turns,
+    objective:state.stage===CONFIG.STAGE_COUNT ? "Santa" : "key",
+    distanceToExit: distanceToExit(state)});
+  updateMonsterAwareness(state);
+}
+
+function lumenIsAt(state,row,col) {
+  return !!state.lumenPos && state.lumenPos[0] === row && state.lumenPos[1] === col;
+}
+
+function lumenIsVisible(state,row,col) {
+  return state.lumenDiscovered && lumenIsAt(state,row,col);
+}
+
+function placeLumenstone(state,rng=defaultRng) {
+  if (state.stageLumenCollected) { state.lumenPos = null; return false; }
+  const spots=[];
+  for (let r=0;r<CONFIG.BOARD_ROWS;r++) for (let c=0;c<CONFIG.BOARD_COLS;c++) {
+    if (!isWalkable(state.dungeon,r,c) || (r===state.playerRow && c===state.playerCol) ||
+        monsterAt(state,r,c) || keyIsAt(state,r,c) ||
+        coordKey([r,c])===coordKey(state.dungeon.entrancePos) ||
+        coordKey([r,c])===coordKey(state.dungeon.exitPos)) continue;
+    spots.push([r,c]);
+  }
+  state.lumenPos = spots.length ? choice(spots,rng) : null;
+  return !!state.lumenPos;
+}
+
+function spawnMonster(state, rng = defaultRng) {
+  const candidates = [];
+  for (let r = 0; r < CONFIG.BOARD_ROWS; r++) {
+    for (let c = 0; c < CONFIG.BOARD_COLS; c++) {
+      if (!isWalkable(state.dungeon, r, c)) continue;
+      if (r === state.playerRow && c === state.playerCol) continue;
+      if (monsterAt(state, r, c) || keyIsAt(state, r, c) || lumenIsAt(state,r,c)) continue;
+      if (coordKey([r,c]) === coordKey(state.dungeon.exitPos)) continue;
+      if (coordKey([r,c]) === coordKey(state.dungeon.entrancePos)) continue;
+      candidates.push([r,c]);
+    }
+  }
+  if (!candidates.length) return false;
+  const [row,col] = choice(candidates, rng);
+  const monster = { row, col,
+    hp: randintInclusive(CONFIG.MONSTER_MIN_HP, CONFIG.MONSTER_MAX_HP, rng) + (state.stage - 1),
+    type: choice(MONSTER_STAGE_POOLS[state.stage] || MONSTER_STAGE_POOLS[1], rng),
+    aggro: false, lastSeen: null, memory: 0, seesPlayer: false };
+  state.monsters.push(monster);
+  if (state.alarmActive || monsterCanSeePlayer(state,monster)) alertMonster(state,monster);
+  return true;
+}
+
+// Types describe capabilities; AI and rendering consume the same definitions.
+// Add future monsters here, then give them a weight in MONSTER_STAGE_POOLS.
+const MONSTER_TYPES = {
+  basic: { name: "Guard", attack: "cardinal", damage: 1 },
+  advanced: { name: "Warrior", attack: "eight", damage: 1 },
+};
+const MONSTER_STAGE_POOLS = {
+  1: ["basic"],
+  2: ["basic", "basic", "advanced"],
+  3: ["basic", "basic", "advanced"],
+};
+
+function monsterType(monster) {
+  return MONSTER_TYPES[monster.type] || MONSTER_TYPES.basic;
+}
+
+function clearDiagonal(layout, r, c, nr, nc) {
+  return r === nr || c === nc ||
+    (isWalkable(layout,r,nc) && isWalkable(layout,nr,c));
+}
+
+function hasLineOfSight(layout, fromRow, fromCol, toRow, toCol) {
+  // Traverse every grid cell crossed by a center-to-center ray. At exact
+  // corners both side cells must be floor: no peeking between touching walls.
+  if (!isWalkable(layout,fromRow,fromCol) || !isWalkable(layout,toRow,toCol)) return false;
+  const dx = toCol-fromCol, dy = toRow-fromRow;
+  const nx = Math.abs(dx), ny = Math.abs(dy);
+  const sx = Math.sign(dx), sy = Math.sign(dy);
+  let x=fromCol, y=fromRow, ix=0, iy=0;
+  while (ix<nx || iy<ny) {
+    const decision = (1+2*ix)*ny - (1+2*iy)*nx;
+    if (decision === 0) {
+      if (!isWalkable(layout,y,x+sx) || !isWalkable(layout,y+sy,x)) return false;
+      x+=sx; y+=sy; ix++; iy++;
+    } else if (decision < 0) { x+=sx; ix++; }
+    else { y+=sy; iy++; }
+    if (!isWalkable(layout,y,x)) return false;
+  }
+  return true;
+}
+
+function monsterCanSeePlayer(state, monster) {
+  return Math.max(Math.abs(monster.row-state.playerRow),
+    Math.abs(monster.col-state.playerCol)) <= CONFIG.MONSTER_SIGHT_RADIUS &&
+    hasLineOfSight(state.dungeon,monster.row,monster.col,state.playerRow,state.playerCol);
+}
+
+function monsterCanAttack(state, monster, row, col) {
+  if(monster.frozenTurns>0)return false;
+  const dr=Math.abs(monster.row-row), dc=Math.abs(monster.col-col);
+  if (Math.max(dr,dc)!==1 || !isWalkable(state.dungeon,row,col)) return false;
+  if (dr && dc && monsterType(monster).attack !== "eight") return false;
+  return hasLineOfSight(state.dungeon,monster.row,monster.col,row,col);
+}
+
+function alertMonster(state, monster) {
+  monster.aggro=true;
+  monster.seesPlayer=monsterCanSeePlayer(state,monster);
+  monster.lastSeen=[state.playerRow,state.playerCol];
+  monster.memory=CONFIG.MONSTER_MEMORY_TURNS;
+}
+
+function updateMonsterAwareness(state) {
+  for (const monster of state.monsters) {
+    monster.seesPlayer=monsterCanSeePlayer(state,monster);
+    if (state.alarmActive || monster.seesPlayer) alertMonster(state,monster);
+    else if (!(monster.memory>0)) {
+      monster.aggro=false;
+      monster.lastSeen=null;
+    }
+  }
+}
+
+function monsterCanStep(state, monster, r, c, fromRow=monster.row, fromCol=monster.col) {
+  return isWalkable(state.dungeon,r,c) && clearDiagonal(state.dungeon,fromRow,fromCol,r,c) &&
+    !(r===state.playerRow && c===state.playerCol) && !lumenIsAt(state,r,c) && !keyIsAt(state,r,c) &&
+    !state.monsters.some(m=>m!==monster && m.row===r && m.col===c);
+}
+
+function chaseStep(state, monster) {
+  if (!monster.lastSeen) return null;
+  // Visible hero: find a valid attack position for THIS monster's pattern.
+  // Hidden hero: investigate last seen tile. An active alarm tracks live position.
+  const reached = (r,c) => (state.alarmActive || monster.seesPlayer)
+    ? monsterCanAttack(state,{...monster,row:r,col:c},state.playerRow,state.playerCol)
+    : r===monster.lastSeen[0] && c===monster.lastSeen[1];
+  const target = state.alarmActive || monster.seesPlayer
+    ? [state.playerRow, state.playerCol] : monster.lastSeen;
+  const distanceSquared = (r, c) => (r-target[0])**2 + (c-target[1])**2;
+  const queue=[{row:monster.row,col:monster.col,first:null}];
+  const visited=new Set([coordKey([monster.row,monster.col])]);
+  for (let i=0;i<queue.length;i++) {
+    const node=queue[i];
+    if (reached(node.row,node.col)) return node.first;
+    // Prefer direct diagonal progress when multiple shortest paths are available.
+    const directions = Object.values(DIRECTIONS).slice().sort(([ar, ac], [br, bc]) =>
+      distanceSquared(node.row+ar, node.col+ac) - distanceSquared(node.row+br, node.col+bc));
+    for (const [dr,dc] of directions) {
+      const r=node.row+dr,c=node.col+dc,key=coordKey([r,c]);
+      if (visited.has(key) || !monsterCanStep(state,monster,r,c,node.row,node.col)) continue;
+      visited.add(key);
+      queue.push({row:r,col:c,first:node.first || [r,c]});
+    }
+  }
+  return null;
+}
+
+function moveMonsters(state, rng = defaultRng, alreadyActed = new Set()) {
+  for (const monster of state.monsters) {
+    if(monster.frozenTurns>0)continue;
+    if (!alreadyActed.has(monster)) {
+      if (monster.aggro) {
+        const step=chaseStep(state,monster);
+        if (step) [monster.row,monster.col]=step;
+      } else {
+        const options=Object.values(DIRECTIONS).map(([dr,dc])=>[monster.row+dr,monster.col+dc])
+          .filter(([r,c])=>monsterCanStep(state,monster,r,c));
+        if (options.length) [monster.row,monster.col]=choice(options,rng);
+      }
+    }
+    // Outside alarm mode, one investigation step is the entire memory.
+    if (!state.alarmActive && monster.aggro && !monster.seesPlayer) {
+      monster.memory=Math.max(0,monster.memory-1);
+      if (!monster.memory) { monster.aggro=false; monster.lastSeen=null; }
+    }
+    // Wandering into sight alerts immediately. Only monsters already hunting
+    // before movement are eligible for the post-movement hit.
+    if (state.alarmActive || monsterCanSeePlayer(state,monster)) alertMonster(state,monster);
+  }
+}
+
+function resolveProximityDamage(state, damagedThisTurn = new Set(), {eligible=null,chase=false,attackers=null} = {}) {
+  let damage=0;
+  for (const monster of state.monsters) {
+    if (state.hp<=0) break;
+    if ((eligible && !eligible.has(monster)) || damagedThisTurn.has(monster) ||
+        !monsterCanAttack(state,monster,state.playerRow,state.playerCol)) continue;
+    damagedThisTurn.add(monster);
+    const hit=monsterType(monster).damage;
+    const lost=Math.min(state.hp,hit);
+    state.hp-=lost;
+    state.stats.damageTaken+=lost;
+    state.stats.damageTakenByEnemyType[monster.type || "basic"] += lost;
+    if(chase)state.stats.chaseDamageTaken+=lost;
+    damage+=lost;
+    if (lost > 0 && attackers) attackers.push({row: monster.row, col: monster.col});
+    if (!state.hp) state.defeatedBy = monsterType(monster).name;
+  }
+  state.lastProximityDamage+=damage;
+  if (!state.hp) { state.gameOver=true; state.gameOverReason="death"; }
+  return damage;
+}
+
+function adjacentMonsterCount(state,row,col) {
+  // Heatmap and actual damage share the same pattern and wall checks.
+  return state.monsters.reduce((total,m)=>total+
+    (monsterCanAttack(state,m,row,col) ? monsterType(m).damage : 0),0);
+}
+
+function isThreatened(state, row, col) {
+  return adjacentMonsterCount(state, row, col) > 0;
+}
+
+function dangerOpacity(monsterCount) {
+  // Alpha-compositing independent 20% red layers, not linear addition.
+  return monsterCount > 0 ? 1 - Math.pow(0.8, monsterCount) : 0;
+}
+
+function scoreBreakdown(state) {
+  // Objective progress and combat earn points; turns still carry a penalty.
+  // The optional lumenstone bonus is capped, so lingering cannot inflate score.
+  const rooms = (state.roomsExplored + Math.max(0,state.visitedRooms.size-1))*100;
+  const key = (state.keysCollected + (state.hasKey && state.stage < CONFIG.STAGE_COUNT ? 1 : 0))*250;
+  const lumen = Math.min(state.stats.lumenCollected,CONFIG.LUMEN_SCORE_CAP)*CONFIG.LUMEN_SCORE;
+  const cookies = state.stats.resourcesCollected.gold*CONFIG.COOKIE_SCORE;
+  const escape = state.stagesCompleted*400 + (state.gameWon ? 1200 : 0);
+  const kills = state.stats.monstersKilled*CONFIG.MONSTER_KILL_SCORE;
+  const survival = state.gameWon ? state.hp*10 : 0;
+  const turns = state.stats.turns*6;
+  return { rooms, key, lumen, cookies, escape, kills, survival, turns,
+    total: Math.max(0,rooms+key+lumen+cookies+escape+kills+survival-turns) };
+}
+
+function updateScore(state) {
+  const index=roomIndex(state.dungeon,state.playerRow,state.playerCol);
+  if (index>=0) state.visitedRooms.add(index);
+  state.score=scoreBreakdown(state).total;
+}
+
+function processTriggers(state, rng = defaultRng) {
+  const beforeCount = state.monsters.length;
+  while (state.pendingSpawns > 0) {
+    state.pendingSpawns--;
+    if (spawnMonster(state, rng)) {
+      state.stats.monstersSpawned++;
+      state.lastEvent = "MONSTER SPAWNED!";
+    }
+  }
+  if (state.monsters.length > beforeCount) {
+    state.animationEvents.push({type: "summon", after: snapshotBoard(state)});
+  }
+}
+
+const SPELLS = {
+  freeze:{name:"Deep Freeze",description:"Freeze every monster on the board for 2 turns."},
+  heal:{name:"Christmas Cookies",description:"Restore your health to 9."},
+  teleport:{name:"Chimney Hop",description:"Teleport to a random empty floor tile. Your turn continues there."},
+  burst:{name:"Jingle Blast",description:"Destroy every monster in the 8 tiles surrounding you."},
+  map:{name:"Reveal Map",description:"Reveal the key or Santa and the present on this stage."},
+};
+
+function activateSpatula(state,rng=defaultRng) {
+  if(!state.magicReady || state.resources.bombs<CONFIG.MAGIC_THRESHOLD || state.spellOffer ||
+     state.gameOver || state.gameWon || state.hp<=0)return false;
+  const pool=Object.keys(SPELLS);
+  const first=choice(pool,rng),second=choice(pool.filter(id=>id!==first),rng);
+  state.spellOffer=[first,second];state.spellPanelHidden=false;
+  state.stats.spellOffers++;
+  state.stats.spellOfferLog.push({
+    stage: state.stage, turn: state.stats.turns, options: [...state.spellOffer], selected: null,
+  });
+  return true;
+}
+
+// A completed match-3 turn never waits for a magic choice.
+function pauseOrContinue(state,context,rng) {
+  if(context.phase==="hero")return resolveHeroAction(state,context,rng);
+  if(context.phase==="enemies")return resolveEnemyPhase(state,context,rng);
+  return completeTurn(state);
+}
+
+function chooseSpell(state, id, rng = defaultRng) {
+  if (!state.spellOffer || state.gameOver || state.gameWon ||
+      (id !== "pass" && !state.spellOffer.includes(id))) return false;
+  const offer = state.stats.spellOfferLog.at(-1);
+  const spellBefore = {
+    health: state.hp, enemies: state.monsters.length,
+    healthGained: state.stats.healthGained, healthWasted: state.stats.healthWasted,
+  };
+  if (offer && offer.selected === null) offer.selected = id;
+  state.spellOffer=null;state.spellPanelHidden=false;
+  state.magicReady=false;state.resources.bombs=0;
+  state.animationEvents=[];
+  if(id==="pass") {
+    state.stats.spellPasses++;state.lastEvent="MAGIC CHARGE PASSED";
+  } else {
+    state.stats.spellsCast[id]++;
+    state.lastEvent=SPELLS[id].name.toUpperCase();
+    if(id==="freeze") {
+      for (const monster of state.monsters) {
+        monster.frozenTurns=2;
+        monster.skipFreezeDecay=true;
+      }
+    } else if(id==="heal") {
+      gainHealth(state, CONFIG.MAX_HP, "spells");
+    } else if(id==="map") {
+      if(!state.hasKey)state.keyDiscovered=true;
+      if(state.lumenPos)state.lumenDiscovered=true;
+    } else if (id === "burst") {
+      const before = snapshotBoard(state);
+      const victims = state.monsters.filter(monster =>
+        Math.max(Math.abs(monster.row-state.playerRow), Math.abs(monster.col-state.playerCol)) <= 1);
+      for (const monster of victims) {
+        state.stats.damageDealt += monster.hp;
+        state.stats.damageDealtByEnemyType[monster.type || "basic"] += monster.hp;
+      }
+      state.stats.monstersKilled += victims.length;
+      state.stats.spellKills += victims.length;
+      const killed = new Set(victims);
+      state.monsters = state.monsters.filter(monster => !killed.has(monster));
+      state.animationEvents.push({type: "blast", before, after: snapshotBoard(state)});
+      state.lastFallCells = new Set();
+      resolveAllMatches(state, rng, {source: "spell"});
+      processTriggers(state, rng);
+      endIfNoMoves(state);
+    } else if(id==="teleport") {
+      const spots=[];
+      for(let r=0;r<CONFIG.BOARD_ROWS;r++)for(let c=0;c<CONFIG.BOARD_COLS;c++) {
+        if(!isWalkable(state.dungeon,r,c) || monsterAt(state,r,c) || keyIsAt(state,r,c) || lumenIsAt(state,r,c) ||
+            (r===state.playerRow && c===state.playerCol) ||
+            [state.dungeon.entrancePos,state.dungeon.exitPos].some(p=>p[0]===r && p[1]===c))continue;
+        spots.push([r,c]);
+      }
+      const before = snapshotBoard(state);
+      if (spots.length) [state.playerRow,state.playerCol] = choice(spots,rng);
+      // Teleport is a free action between turns, not a new movement turn.
+      discoverObjective(state);
+      state.animationEvents.push({type: "teleport", before, after: snapshotBoard(state)});
+      resolveAllMatches(state,rng,{source:"spell"});
+      processTriggers(state, rng);
+    }
+  }
+  updateScore(state);
+  if (offer) Object.assign(offer, {
+    healthBefore: spellBefore.health, healthAfter: state.hp,
+    enemiesBefore: spellBefore.enemies, enemiesAfter: state.monsters.length,
+    healthGained: state.stats.healthGained-spellBefore.healthGained,
+    healthWasted: state.stats.healthWasted-spellBefore.healthWasted,
+  });
+  return true;
+}
+
+function canPlayerMove(state, direction) {
+  const delta = DIRECTIONS[direction];
+  if (!delta) return false;
+  const r = state.playerRow + delta[0], c = state.playerCol + delta[1];
+  // Moving toward an occupied floor tile is an attack, not a blocked move.
+  return isWalkable(state.dungeon, r, c) &&
+    clearDiagonal(state.dungeon,state.playerRow,state.playerCol,r,c);
+}
+
+function swapTarget(fromRow, fromCol, direction) {
+  const delta = DIRECTIONS[direction];
+  return delta ? [fromRow + delta[0], fromCol + delta[1]] : null;
+}
+
+function swapIsBoardLegal(state, fromRow, fromCol, direction) {
+  const target = swapTarget(fromRow, fromCol, direction);
+  if (!target) return false;
+  const [tr, tc] = target;
+  if (!inBounds(fromRow, fromCol) || !inBounds(tr, tc)) return false;
+  // Swaps may involve walls, but entrance and exit have no resources.
+  for (const special of [state.dungeon.entrancePos, state.dungeon.exitPos]) {
+    if (coordKey([fromRow,fromCol]) === coordKey(special) ||
+        coordKey([tr,tc]) === coordKey(special)) return false;
+  }
+  if (monsterAt(state, fromRow, fromCol) || monsterAt(state, tr, tc)) return false;
+  if (keyIsVisible(state, fromRow, fromCol) || keyIsVisible(state, tr, tc) ||
+      lumenIsVisible(state,fromRow,fromCol) || lumenIsVisible(state,tr,tc)) return false;
+  if ((fromRow === state.playerRow && fromCol === state.playerCol) ||
+      (tr === state.playerRow && tc === state.playerCol)) return false;
+  return true;
+}
+
+function snapshotBoard(state) {
+  return {
+    stage: state.stage,
+    hp: state.hp,
+    dungeon: state.dungeon,
+    itemGrid: state.itemGrid.map(row => [...row]),
+    playerRow: state.playerRow, playerCol: state.playerCol,
+    monsters: state.monsters.map(m => ({...m})),
+    keyPos: [...state.keyPos], hasKey: state.hasKey,
+    keyDiscovered:state.keyDiscovered,alarmActive:state.alarmActive,
+    lumenPos: state.lumenPos ? [...state.lumenPos] : null, lumenDiscovered:state.lumenDiscovered,
+    lastFallCells: new Set(),
+  };
+}
+
+function resolveAllMatches(state, rng = defaultRng, {source="natural"} = {}) {
+  let pendingFrame = null;
+  let waveNumber=0;
+  const outcome = resolveCascades(state.itemGrid, {
+    blockedCells: () => occupiedCells(state),
+    fixedCells: [state.dungeon.entrancePos,state.dungeon.exitPos],
+    onFall: (changed) => { for (const pos of changed) state.lastFallCells.add(pos); },
+    rewardCallback: (kind, length) => grantRunReward(state, kind, length),
+    onWave: (phase, runs, dropDistances) => {
+      if (phase === "before") {
+        // Display only usable Magic when a wave contains multiple Magic runs.
+        let magicRoom = Math.max(0, CONFIG.MAGIC_THRESHOLD - state.resources.bombs);
+        const effectiveRewards = runs.map(run => {
+          const kind = state.itemGrid[run[0][0]][run[0][1]];
+          const base = resourcesForRunLength(kind,run.length);
+          if(kind !== "bombs")return base;
+          const usable = Math.min(base,magicRoom);
+          magicRoom -= usable;
+          return usable;
+        });
+        state.stats.matchWaves.push({
+          turn:state.stats.turns+(source === "swap" ? 1 : 0),stage:state.stage,
+          source,wave:++waveNumber,
+          clearedTiles:new Set(runs.flatMap(run=>run.map(coordKey))).size,
+          runs:runs.map((run,i)=>({kind:state.itemGrid[run[0][0]][run[0][1]],
+            length:run.length,orientation:runOrientation(run),
+            reward:effectiveRewards[i],
+            cells:run.map(pos=>[...pos])})),
+        });
+        pendingFrame = {
+          source, wave:waveNumber,
+          before: snapshotBoard(state),
+          matches: runs.map((run,i) => ({
+            cells: run.map(pos => [...pos]),
+            kind: state.itemGrid[run[0][0]][run[0][1]],
+            gained: effectiveRewards[i],
+          })),
+        };
+      } else if (pendingFrame) {
+        pendingFrame.after = snapshotBoard(state);
+        pendingFrame.dropDistances = dropDistances;
+        state.animationEvents.push(pendingFrame);
+        pendingFrame = null;
+      }
+    },
+    rng,
+  });
+  // Summon rewards remain queued until the turn or spell finishes resolving.
+  // Only additional waterfall waves count toward cascade damage.
+  // This function grants resources for every wave, but never stores damage:
+  // only the initiating swap's waves can empower an attack on that turn.
+  return outcome;
+}
+
+function consumeFoodAfterMove(state) {
+  state.resources.food = Math.max(0, state.resources.food - 1);
+  if (state.resources.food === 0) {
+    state.lastMoveStarved = true;
+    state.gameOver = true;
+    state.gameOverReason = "starvation";
+  }
+}
+
+function movePlayerOneStep(state, direction) {
+  const [dr, dc] = DIRECTIONS[direction];
+  state.playerRow += dr;
+  state.playerCol += dc;
+  state.stats.turns += 1;
+}
+
+function swapWouldMatch(state, row, col, direction) {
+  if (!swapIsBoardLegal(state, row, col, direction)) return false;
+  const target = swapTarget(row, col, direction);
+  return activatedRunsAfterSwap(
+    state.itemGrid,
+    [row, col],
+    target,
+    occupiedCells(state),
+  ).length > 0;
+}
+
+function hasLegalMatchMove(state) {
+  if (state.gameWon || state.gameOver) return false;
+  for (const direction of Object.keys(DIRECTIONS)) {
+    if (!canPlayerMove(state, direction)) continue;
+    for (let r = 0; r < CONFIG.BOARD_ROWS; r++) {
+      for (let c = 0; c < CONFIG.BOARD_COLS; c++) {
+        if (swapWouldMatch(state, r, c, direction)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function endIfNoMoves(state) {
+  if (!hasLegalMatchMove(state)) {
+    state.gameOver = true;
+    state.gameOverReason = "no_moves";
+  }
+}
+
+function newGame({ rng = defaultRng, dungeonLayout = null, itemGrid = null, stage = 1 } = {}) {
+  const layout = dungeonLayout ?? generateDungeon({ rng });
+  const state = {
+    stage,
+    stagesCompleted: 0,
+    roomsExplored: 0,
+    keysCollected: 0,
+    stageLumenCollected: false,
+    summonProgress: 0,
+    dungeon: layout,
+    itemGrid: itemGrid ? itemGrid.map((row, r) => row.map((item, c) =>
+      (r === layout.entrancePos[0] && c === layout.entrancePos[1]) ||
+      (r === layout.exitPos[0] && c === layout.exitPos[1]) ? null : item)) : null,
+    playerRow: layout.playerStart[0],
+    playerCol: layout.playerStart[1],
+    resources: startingResources(),
+    hp: CONFIG.STARTING_HP,
+    score: 0,
+    maxDepth: layout.playerStart[0],
+    visitedRooms: new Set(entranceRoomIndex(layout)>=0 ? [entranceRoomIndex(layout)] : []),
+    lumenPos: null,
+    lumenDiscovered: false,
+    lastFallCells: new Set(),
+    animationEvents: [],
+    lastProximityDamage: 0,
+    lastAttackDamage: 0,
+    lastAttackDealt: 0,
+    lastAttackBonusUsed: 0,
+    lastCascadeBonus: 0,
+    monsters: [],
+    keyPos: null,
+    hasKey: false,
+    keyDiscovered: false,
+    alarmActive: false,
+    pendingSpawns: 0,
+    magicReady:false, spellOffer:null, spellPanelHidden:false,
+    gameOver: false,
+    gameWon: false,
+    gameOverReason: "",
+    defeatedBy: "",
+    lastMoveStarved: false,
+    lastMoveBlocked: false,
+    lastEvent: "",
+    stats: {
+      turns: 0,
+      matchWaves: [],
+      turnLog: [],
+      peakHealth: CONFIG.STARTING_HP,
+      alarmTriggers: [],
+      boardResets: 0,
+      spellOffers:0, spellPasses:0, spellsCast:{freeze:0,heal:0,teleport:0,burst:0,map:0},
+      spellOfferLog: [], spellKills: 0,
+      damageTakenByEnemyType: {basic: 0, advanced: 0},
+      damageDealtByEnemyType: {basic: 0, advanced: 0},
+      healthGained: 0, healthWasted: 0,
+      healingBySource: {matches: {gained: 0, wasted: 0}, spells: {gained: 0, wasted: 0}},
+      turnsStartedMagicReady: 0, turnsEndedMagicReady: 0,
+      monstersSpawned: 0,
+      monstersKilled: 0,
+      damageDealt: 0,
+      damageTaken: 0,
+      chaseDamageTaken: 0,
+      cascadeDamageDealt: 0,
+      cascadePoweredAttacks: 0,
+      lumenCollected: 0,
+      resourcesCollected: Object.fromEntries(CONFIG.ITEM_TYPES.map((item) => [item, 0])),
+    },
+  };
+
+  const keyCandidates = [];
+  for (let r = 0; r < CONFIG.BOARD_ROWS; r++) {
+    for (let c = 0; c < CONFIG.BOARD_COLS; c++) {
+      if (!isWalkable(layout,r,c)) continue;
+      if (r === state.playerRow && c === state.playerCol) continue;
+      if (coordKey([r,c]) === coordKey(layout.exitPos)) continue;
+      if (coordKey([r,c]) === coordKey(layout.entrancePos)) continue;
+      const room=roomIndex(layout,r,c);
+      if (room<0 || room===entranceRoomIndex(layout)) continue;
+      keyCandidates.push([r,c]);
+    }
+  }
+  if(!keyCandidates.length) throw new Error("Dungeon needs an objective room separate from its entrance");
+  state.keyPos = choice(keyCandidates,rng);
+  placeLumenstone(state,rng);
+  discoverObjective(state);
+  for (let i = 0; i < CONFIG.MONSTER_START_COUNTS[stage]; i++) spawnMonster(state, rng);
+  // One hidden optional lumenstone exists from the start of every stage.
+  if (itemGrid) {
+    // Custom or restored boards may already contain natural three-in-a-row matches.
+    resolveAllMatches(state, rng, {source:"initial"});
+    processTriggers(state, rng);
+    updateMonsterAwareness(state);
+    return state;
+  }
+
+  for (let i = 0; i < 250; i++) {
+    state.itemGrid = generateItemGrid({ layout, rng });
+    if (hasLegalMatchMove(state)) { updateMonsterAwareness(state); return state; }
+  }
+  throw new Error("Unable to generate a starting board with a legal move");
+}
+
+function advanceStage(state, rng = defaultRng) {
+  if (state.stage >= CONFIG.STAGE_COUNT) return;
+  const next = newGame({rng, stage: state.stage + 1});
+  const persistent = {
+    resources: {...state.resources}, hp: state.hp, stats: state.stats,
+    summonProgress: state.summonProgress,
+    stagesCompleted: state.stagesCompleted + 1,
+    keysCollected: state.keysCollected + 1,
+    roomsExplored: state.roomsExplored + Math.max(0,state.visitedRooms.size-1),
+  };
+  Object.assign(state, next, persistent);
+  state.magicReady = state.resources.bombs >= CONFIG.MAGIC_THRESHOLD;
+  state.lastEvent = `LEVEL ${state.stage} — ${state.stage === CONFIG.STAGE_COUNT ? "RESCUE SANTA" : "FIND THE KEY"}`;
+  updateScore(state);
+}
+
+function tryMatchMove(state, fromRow, fromCol, direction, options = {}) {
+  const before={stage:state.stage,hp:state.hp,resources:{...state.resources},
+    waves:state.stats.matchWaves.length,damageTaken:state.stats.damageTaken,
+    chaseDamageTaken:state.stats.chaseDamageTaken,
+    enemies: state.monsters.length, hunting: state.monsters.filter(m => m.aggro).length,
+    spawned: state.stats.monstersSpawned, magicReady: state.magicReady,
+    healthGained: state.stats.healthGained, healthWasted: state.stats.healthWasted,
+    damageTakenByEnemyType: {...state.stats.damageTakenByEnemyType},
+    damageDealtByEnemyType: {...state.stats.damageDealtByEnemyType}};
+  if(state.spellOffer)return false;
+  const success=performMatchMove(state,fromRow,fromCol,direction,options);
+  if(success)recordCompletedTurn(state,before,direction,fromRow,fromCol);
+  return success;
+}
+
+function recordCompletedTurn(state,before,direction,fromRow,fromCol) {
+  if (before.magicReady) state.stats.turnsStartedMagicReady++;
+  if (state.magicReady) state.stats.turnsEndedMagicReady++;
+  const damageTakenByEnemyType = {};
+  const damageDealtByEnemyType = {};
+  for (const type of Object.keys(MONSTER_TYPES)) {
+    damageTakenByEnemyType[type] = state.stats.damageTakenByEnemyType[type]-before.damageTakenByEnemyType[type];
+    damageDealtByEnemyType[type] = state.stats.damageDealtByEnemyType[type]-before.damageDealtByEnemyType[type];
+  }
+  state.stats.turnLog.push({turn:state.stats.turns,
+    stage:before.stage,nextStage:state.stage,alarmActive:state.alarmActive,keyDiscovered:state.keyDiscovered,direction,swapFrom:[fromRow,fromCol],
+    healthBefore:before.hp,healthAfter:state.hp,
+    damageTaken:state.stats.damageTaken-before.damageTaken,
+    chaseDamageTaken:state.stats.chaseDamageTaken-before.chaseDamageTaken,
+    resourcesBefore:before.resources,resourcesAfter:{...state.resources},
+    waves:state.stats.matchWaves.length-before.waves,
+    enemies:state.monsters.length,score:state.score,
+    enemiesBefore: before.enemies, enemiesAfter: state.monsters.length,
+    monstersSummoned: state.stats.monstersSpawned-before.spawned,
+    huntingBefore: before.hunting, huntingAfter: state.monsters.filter(m => m.aggro).length,
+    healthGained: state.stats.healthGained-before.healthGained,
+    healthWasted: state.stats.healthWasted-before.healthWasted,
+    magicReadyBefore: before.magicReady, magicReadyAfter: state.magicReady,
+    damageTakenByEnemyType: damageTakenByEnemyType,
+    damageDealtByEnemyType: damageDealtByEnemyType});
+}
+
+function performMatchMove(state, fromRow, fromCol, direction, { rng = defaultRng } = {}) {
+  state.lastMoveStarved = false;
+  state.lastMoveBlocked = false;
+  state.lastEvent = "";
+  state.lastProximityDamage = 0;
+  state.lastAttackDamage = 0;
+  state.lastAttackDealt = 0;
+  state.lastAttackBonusUsed = 0;
+  state.lastCascadeBonus = 0;
+  state.lastFallCells = new Set();
+  state.animationEvents = [];
+
+  if (state.gameOver || state.gameWon) return false;
+  if (!(direction in DIRECTIONS)) return false;
+  if (!canPlayerMove(state, direction)) {
+    const [dr,dc] = DIRECTIONS[direction];
+    if (state.stage > 1 &&
+        coordKey([state.playerRow,state.playerCol]) === coordKey(state.dungeon.entrancePos) &&
+        !inBounds(state.playerRow+dr,state.playerCol+dc)) {
+      state.lastEvent = "The door locked behind you.";
+    }
+    state.lastMoveBlocked = true;
+    return false;
+  }
+  if (!swapIsBoardLegal(state, fromRow, fromCol, direction)) return false;
+
+  const target = swapTarget(fromRow, fromCol, direction);
+  const a = [fromRow, fromCol];
+  const activated = activatedRunsAfterSwap(state.itemGrid, a, target, occupiedCells(state));
+  if (!activated.length) return false;
+
+  for(const monster of state.monsters) {
+    if(monster.skipFreezeDecay)monster.skipFreezeDecay=false;
+    else monster.frozenTurns=Math.max(0,(monster.frozenTurns||0)-1);
+  }
+  swapCells(state.itemGrid, a, target);
+  const swapCascades = resolveAllMatches(state, rng, {source:"swap"});
+  // Damage bonus is generated by THIS swap's consecutive cascade waves only.
+  // It is spent on an attack during this turn, or lost on a normal move.
+  const turnCascadeBonus = Math.max(0, swapCascades.waves - 1);
+  state.lastCascadeBonus = turnCascadeBonus;
+
+  return pauseOrContinue(state,{phase:"hero",direction,turnCascadeBonus},rng);
+}
+
+function resolveHeroAction(state,{direction,turnCascadeBonus,skipHeroAction=false},rng) {
+  const [dr, dc] = DIRECTIONS[direction];
+  const destRow = state.playerRow + dr;
+  const destCol = state.playerCol + dc;
+  const defender = skipHeroAction ? null : monsterAt(state, destRow, destCol);
+  const damagedThisTurn = new Set();
+  const actionFrameIndex = state.animationEvents.length;
+  let moved = false;
+
+  if (defender) {
+    // An attack is animated AFTER the triggering matches and waterfalls.
+    // Only a kill advances the hero into the target after the cascades.
+    const beforeAttack = snapshotBoard(state);
+    state.stats.turns++;
+    const bonus = turnCascadeBonus; // Uncapped, never carries to a later turn.
+    const attackPower = CONFIG.BASE_ATTACK_DAMAGE + bonus;
+    const hpBefore = defender.hp;
+    const effectiveDamage = Math.min(hpBefore, attackPower);
+    const effectiveCascadeDamage = Math.max(0,
+      effectiveDamage - Math.min(hpBefore, CONFIG.BASE_ATTACK_DAMAGE));
+    const retaliation = defender.hp > attackPower && monsterCanAttack(state,defender,state.playerRow,state.playerCol)
+      ? monsterType(defender).damage : 0;
+    defender.hp -= attackPower;
+    alertMonster(state,defender);
+    state.lastAttackDealt = effectiveDamage;
+    state.lastAttackBonusUsed = bonus;
+    state.stats.damageDealt += effectiveDamage;
+    state.stats.damageDealtByEnemyType[defender.type || "basic"] += effectiveDamage;
+    state.stats.cascadeDamageDealt += effectiveCascadeDamage;
+    if (bonus > 0) state.stats.cascadePoweredAttacks++;
+    const retaliationDamage = Math.min(state.hp, retaliation);
+    state.stats.damageTaken += retaliationDamage;
+    state.stats.damageTakenByEnemyType[defender.type || "basic"] += retaliationDamage;
+    state.hp = Math.max(0, state.hp - retaliation);
+    state.lastAttackDamage = retaliation;
+    if (!state.hp) state.defeatedBy = monsterType(defender).name;
+    if (retaliation) damagedThisTurn.add(defender); // No second attack or move this turn.
+    if (defender.hp <= 0) {
+      state.stats.monstersKilled++;
+      state.monsters = state.monsters.filter((m) => m !== defender);
+      state.playerRow = destRow;
+      state.playerCol = destCol;
+      moved = true;
+      state.lastEvent = `MONSTER DEFEATED! ${effectiveDamage} DAMAGE${bonus ? ` (+${bonus} CASCADE)` : ""}`;
+    } else {
+      state.lastEvent = `HIT ${effectiveDamage}${bonus ? ` (+${bonus} CASCADE)` : ""} · ENEMY ${defender.hp} HP`;
+    }
+    state.animationEvents.push({
+      type: "attack", before: beforeAttack, after: snapshotBoard(state),
+      target: [destRow, destCol], bonus, damage: effectiveDamage, retaliationDamage,
+      killed: defender.hp <= 0,
+    });
+  } else {
+    if (skipHeroAction) state.stats.turns++;
+    else {
+      const before = snapshotBoard(state);
+      movePlayerOneStep(state, direction);
+      state.animationEvents.push({type: "hero-movement", before, after: snapshotBoard(state)});
+    }
+    moved = true;
+  }
+
+  if (moved) {
+    if (state.stage > 1 &&
+        coordKey([state.playerRow,state.playerCol]) === coordKey(state.dungeon.entrancePos)) {
+      state.lastEvent = "The door locked behind you.";
+    }
+    if (keyIsAt(state, state.playerRow, state.playerCol)) {
+      state.hasKey = true;
+      state.keyDiscovered = true;
+      if(state.lumenPos)state.lumenDiscovered=true; // Key collection reveals the bonus stone everywhere.
+      triggerAlarm(state);
+      if (state.stage === CONFIG.STAGE_COUNT) {
+        state.lastEvent = "SANTA FOUND! ALARM — REACH THE EXIT!";
+      }
+      if (state.stage < CONFIG.STAGE_COUNT) state.lastEvent = "KEY FOUND! ALARM — ALL MONSTERS HUNTING!";
+    }
+    if (lumenIsVisible(state,state.playerRow,state.playerCol)) {
+      state.stats.lumenCollected++;
+      state.lumenDiscovered=true;
+      state.stageLumenCollected = true;
+      state.lumenPos = null;
+      state.lastEvent = `PRESENT +${CONFIG.LUMEN_SCORE} BONUS!`;
+    }
+    // The tile just vacated by the hero is matchable again.
+    if (state.hp > 0) resolveAllMatches(state, rng, {source:"hero-reveal"});
+  }
+  discoverObjective(state);
+  const objectives = {
+    hasKey: state.hasKey, keyDiscovered: state.keyDiscovered,
+    lumenDiscovered: state.lumenDiscovered,
+    lumenPos: state.lumenPos ? [...state.lumenPos] : null,
+  };
+  for (let index = actionFrameIndex; index < state.animationEvents.length; index++) {
+    const event = state.animationEvents[index];
+    if (event.after) Object.assign(event.after, objectives);
+    if (index > actionFrameIndex && event.before) Object.assign(event.before, objectives);
+  }
+  return pauseOrContinue(state,{phase:"enemies",damagedThisTurn},rng);
+}
+
+function resolveEnemyPhase(state,{damagedThisTurn},rng) {
+  consumeFoodAfterMove(state);
+  updateScore(state);
+  if (state.gameOver) { state.gameWon = false; return true; }
+  if (state.hp <= 0) {
+    state.gameOver = true;
+    state.gameOverReason = "death";
+    state.gameWon = false;
+    return true;
+  }
+
+  if (state.playerRow === state.dungeon.exitPos[0] && state.playerCol === state.dungeon.exitPos[1] && state.hasKey) {
+    processTriggers(state, rng);
+    if (state.stage === CONFIG.STAGE_COUNT) {
+      state.gameWon=true;
+      state.gameOverReason="rescue";
+      state.lastEvent="SANTA RESCUED!";
+      updateScore(state);
+    } else {
+      const events = state.animationEvents;
+      advanceStage(state, rng);
+      state.animationEvents = events;
+    }
+    return true;
+  }
+
+  updateMonsterAwareness(state);
+  const nearbyAttackers = [];
+  if (resolveProximityDamage(state, damagedThisTurn, {attackers: nearbyAttackers})) {
+    state.animationEvents.push({type: "enemy-hit", attackers: nearbyAttackers, after: snapshotBoard(state)});
+  }
+  if (!state.gameOver) {
+    const monsterBefore = snapshotBoard(state);
+    const oldPositions = new Map(state.monsters.map(m => [m,[m.row,m.col]]));
+    const hunters=new Set(state.monsters.filter(monster=>monster.aggro));
+    moveMonsters(state, rng, damagedThisTurn);
+    // Hunting monsters may follow and hit, but each monster hits at most once.
+    const chasingAttackers = [];
+    const chaseDamage = resolveProximityDamage(state,damagedThisTurn,{
+      eligible: hunters, chase: true, attackers: chasingAttackers,
+    });
+    const movements = [];
+    for (const monster of state.monsters) {
+      const from = oldPositions.get(monster);
+      if (from && (from[0] !== monster.row || from[1] !== monster.col)) {
+        movements.push({ from, to: [monster.row,monster.col] });
+      }
+    }
+    if (movements.length) {
+      state.animationEvents.push({
+        type: "monster-movement", before: monsterBefore,
+        after: snapshotBoard(state), movements,
+      });
+    }
+    if (chaseDamage) state.animationEvents.push({
+      type: "enemy-hit", attackers: chasingAttackers, after: snapshotBoard(state),
+    });
+    // Wandering into range still waits until the next turn; pursuing enemies
+    // have already applied their one permitted hit after following.
+    // A monster can move away and reveal an ordinary three-in-a-row.
+    // Resolve it automatically; no player swap is needed.
+    if (!state.gameOver) resolveAllMatches(state, rng, {source:"monster-reveal"});
+  }
+  if (!state.gameOver) processTriggers(state, rng);
+  return pauseOrContinue(state,{phase:"complete"},rng);
+}
+
+function completeTurn(state) {
+  if (!state.gameOver) endIfNoMoves(state);
+  updateScore(state);
+  return true;
+}
+
+function swipeDirection(dx, dy, minimum = CONFIG.MIN_SWIPE) {
+  if (Math.hypot(dx, dy) < minimum) return null;
+  const angle = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+  if (angle < 22.5 || angle >= 337.5) return "RIGHT";
+  if (angle < 67.5) return "DOWN_RIGHT";
+  if (angle < 112.5) return "DOWN";
+  if (angle < 157.5) return "DOWN_LEFT";
+  if (angle < 202.5) return "LEFT";
+  if (angle < 247.5) return "UP_LEFT";
+  if (angle < 292.5) return "UP";
+  return "UP_RIGHT";
+}
+
+
+
+
+const GLYPHS = Object.freeze({
+  entrance: "\u003C", exit: "\u003E", hero: "\u0040",
+  guard: "\u2689", warrior: "\u2689", santa: "\u0053",
+  key: "\u0138", present: "\u25A8", attack: "\u2694",
+});
+
+// FE0E requests text presentation for symbols that have emoji variants.
+function textGlyph(character) {
+  return /[\u2665\u2694\u26A1]/u.test(character) ? character + "\uFE0E" : character;
+}
+
+const boardEl = document.querySelector("#board");
+const spellPanelEl=document.querySelector("#spell-panel");
+const returnSpellsBtn=document.querySelector("#return-spells");
+const spatulaBtn=document.querySelector("#spatula-button");
+const statusEl = document.querySelector("#status");
+const magicCountEl = document.querySelector("#magic-count");
+const attackCountEl = document.querySelector("#attack-count");
+const attackTileEl = document.querySelector("#attack-tile");
+const attackBoostEl = document.querySelector("#attack-boost");
+const movesCountEl = document.querySelector("#move-count");
+const movesTileEl = document.querySelector("#moves-tile");
+const healthCountEl = document.querySelector("#health-count");
+const healthTileEl = document.querySelector("#health-tile");
+const keyTileEl = document.querySelector("#key-tile");
+const keyTwoTileEl = document.querySelector("#key-two-tile");
+const cookieCountEl = document.querySelector("#cookie-count");
+const santaTileEl = document.querySelector("#santa-tile");
+const levelCountEl = document.querySelector("#level-count");
+const lumenCountEl = document.querySelector("#lumen-count");
+const scoreCountEl = document.querySelector("#score-count");
+const resultsEl = document.querySelector("#results");
+const newGameBtn = document.querySelector("#new-game");
+const flashEl = document.querySelector("#flash");
+const matchFxEl = document.querySelector("#match-fx");
+
+const firstVisitBannerEl = document.querySelector("#first-visit-banner");
+const INTRO_DISMISSED_KEY = "dungeon-match.intro-dismissed.v1";
+let introDismissed = false;
+
+function showFirstVisitBanner() {
+  try { introDismissed = introDismissed || localStorage.getItem(INTRO_DISMISSED_KEY) === "1"; }
+  catch { /* If storage is unavailable, instructions still work for this visit. */ }
+  firstVisitBannerEl.hidden = introDismissed;
+}
+
+function dismissFirstVisitBanner() {
+  introDismissed = true;
+  firstVisitBannerEl.hidden = true;
+  try { localStorage.setItem(INTRO_DISMISSED_KEY, "1"); }
+  catch { /* Keep dismissal in memory when storage is unavailable. */ }
+}
+
+document.querySelector("#dismiss-intro").addEventListener("click", dismissFirstVisitBanner);
+document.querySelector("#intro-help").addEventListener("click", () => document.querySelector("#show-help").click());
+
+let game = null;
+let pointerStart = null;
+let animating = false;
+let animationToken = 0;
+
+function resetGame() {
+  // Cancels a cascade replay if New game is pressed during an animation.
+  animationToken++;
+  animating = false;
+  matchFxEl.replaceChildren();
+  flashEl.className = "";
+  game = newGame();
+  spellPanelEl.classList.add("hidden");returnSpellsBtn.hidden=true;
+  pointerStart = null;
+  render();
+}
+
+function statusText() {
+  if (game.gameWon) return "SANTA RESCUED!";
+  if (game.gameOverReason === "no_moves") return "NO VALID MATCHES!";
+  if (game.gameOverReason === "death") return "YOU DIED!";
+  if (game.gameOverReason === "starvation") return "OUT OF TURNS!";
+  if (game.lastEvent.startsWith("MONSTER DEFEATED")) return "Monster defeated!";
+  if (game.lastEvent && !game.lastEvent.startsWith("HIT ")) return game.lastEvent;
+  if (isThreatened(game, game.playerRow, game.playerCol))
+    return `Danger — adjacent enemies −${adjacentMonsterCount(game, game.playerRow, game.playerCol)} ♥︎ on next move`;
+  if (game.alarmActive) return game.stage===CONFIG.STAGE_COUNT
+    ? "ALARM — Santa is with you — reach the exit door!" : "ALARM — all monsters hunting — reach the stairs!";
+  const objective=game.stage===CONFIG.STAGE_COUNT ? "Santa" : "the key";
+  return game.keyDiscovered ? `${objective} spotted — collect ${game.stage===CONFIG.STAGE_COUNT ? GLYPHS.santa : GLYPHS.key}!`
+    : `Search the rooms for ${objective}.`;
+}
+
+function resultsTitle() {
+  if (game.gameWon) return "SANTA RESCUED";
+  if (game.gameOverReason === "death") return "YOU DIED";
+  if (game.gameOverReason === "starvation") return "OUT OF TURNS";
+  if (game.gameOverReason === "no_moves") return "NO VALID MATCHES";
+  return "GAME OVER";
+}
+
+function gameOverCause(state) {
+  switch (state.gameOverReason) {
+    case "death": return state.defeatedBy ? `Killed by a ${state.defeatedBy}.` : "Killed by enemy damage.";
+    case "starvation": return "You ran out of Turns.";
+    case "no_moves": return "No legal swaps could make a match.";
+    default: return "";
+  }
+}
+
+function renderResults() {
+  if (!game.gameOver && !game.gameWon) {
+    resultsEl.classList.add("hidden");
+    resultsEl.innerHTML = "";
+    return;
+  }
+  const cause = gameOverCause(game);
+  resultsEl.innerHTML = `
+    <div class="results-panel">
+      <h2>${resultsTitle()}</h2>
+      ${cause ? `<p class="result-cause">${cause}</p>` : ""}
+      <div class="score">SCORE: ${game.score}</div>
+      <button id="overlay-new-game" type="button">New game</button>
+    </div>`;
+  resultsEl.classList.remove("hidden");
+  resultsEl.querySelector("#overlay-new-game").addEventListener("click", resetGame);
+}
+
+function renderSpellChoice() {
+  if(!game.spellOffer || game.gameOver || game.gameWon) {
+    spellPanelEl.classList.add("hidden");returnSpellsBtn.hidden=true;return;
+  }
+  returnSpellsBtn.hidden=!game.spellPanelHidden;
+  if(game.spellPanelHidden) {spellPanelEl.classList.add("hidden");return;}
+  spellPanelEl.innerHTML=`<div class="results-panel">
+    <h2>Magic charged!</h2>
+    <p>Choose one spell or Pass. The board is paused while you decide.</p>
+    ${game.spellOffer.map(id=>`<button type="button" data-spell="${id}"><strong>${SPELLS[id].name}</strong><br><span style="font-size:12px">${SPELLS[id].description}</span></button>`).join("")}
+    <button id="pass-spell" type="button">Pass — discard charge</button>
+    <button id="hide-spells" type="button">View Board</button>
+  </div>`;
+  spellPanelEl.classList.remove("hidden");
+  const cast=id=>{
+    if(animating || !game.spellOffer)return;
+    pointerStart=null;spellPanelEl.classList.add("hidden");returnSpellsBtn.hidden=true;
+    if (chooseSpell(game, id)) {
+      if (game.animationEvents.length) void playCascadeAnimation(game.animationEvents);
+      else { render(); renderSpellChoice(); }
+    }
+  };
+  for(const id of game.spellOffer)spellPanelEl.querySelector(`[data-spell="${id}"]`).addEventListener("click",()=>cast(id));
+  spellPanelEl.querySelector("#pass-spell").addEventListener("click",()=>cast("pass"));
+  spellPanelEl.querySelector("#hide-spells").addEventListener("click",()=>{
+    game.spellPanelHidden=true;pointerStart=null;renderSpellChoice();
+  });
+}
+
+function setAttackDisplay(bonus = 0) {
+  const effective = CONFIG.BASE_ATTACK_DAMAGE + bonus;
+  attackCountEl.textContent = effective;
+  attackBoostEl.textContent = `+${bonus}`;
+  attackTileEl.classList.toggle("boosted", bonus > 0);
+  attackTileEl.setAttribute("aria-label", `${effective} attack strength${bonus ? `, including +${bonus} cascade bonus` : ""}`);
+}
+
+function renderHealth(hp) {
+  healthCountEl.textContent = `${hp}/${CONFIG.MAX_HP}`;
+  healthTileEl.setAttribute("aria-label", `${hp} of ${CONFIG.MAX_HP} health`);
+}
+
+function renderHud(hp = game.hp) {
+  if (!animating) {
+    statusEl.textContent = statusText();
+    statusEl.classList.remove("damage");
+    statusEl.classList.toggle("danger", !game.gameOver && !game.gameWon &&
+      isThreatened(game, game.playerRow, game.playerCol));
+  }
+  movesCountEl.textContent = game.resources.food;
+  movesTileEl.setAttribute("aria-label", `${game.resources.food} turns remaining`);
+  renderHealth(hp);
+  magicCountEl.textContent = `${game.resources.bombs}/${CONFIG.MAGIC_THRESHOLD}`;
+  spatulaBtn.classList.toggle("ready", game.magicReady && !game.gameOver && !game.gameWon);
+  spatulaBtn.setAttribute("aria-label", `Magic, ${game.resources.bombs} of ${CONFIG.MAGIC_THRESHOLD} charge${game.magicReady ? ", ready to cast" : ""}`);
+  spatulaBtn.disabled = !game.magicReady || game.gameOver || game.gameWon || animating || !!game.spellOffer;
+  setAttackDisplay(0);
+  // Prior-stage objectives stay collected as the player progresses.
+  const firstKeyCollected = game.stage > 1 || (game.stage === 1 && game.hasKey);
+  const secondKeyCollected = game.stage > 2 || (game.stage === 2 && game.hasKey);
+  const santaCollected = game.stage === CONFIG.STAGE_COUNT && game.hasKey;
+  keyTileEl.classList.toggle("collected", firstKeyCollected);
+  keyTwoTileEl.classList.toggle("collected", secondKeyCollected);
+  santaTileEl.classList.toggle("collected", santaCollected);
+  santaTileEl.classList.toggle("santa-collected", santaCollected);
+  keyTileEl.setAttribute("aria-label", `Level 1 key ${firstKeyCollected ? "collected" : "not collected"}`);
+  keyTwoTileEl.setAttribute("aria-label", `Level 2 key ${secondKeyCollected ? "collected" : "not collected"}`);
+  santaTileEl.setAttribute("aria-label", santaCollected ? "Level 3 Santa rescued; reach the exit" : "Level 3 Santa not rescued");
+  cookieCountEl.textContent = game.stats.resourcesCollected.gold;
+  levelCountEl.textContent = `${game.stage}/${CONFIG.STAGE_COUNT}`;
+  lumenCountEl.textContent = `${game.stats.lumenCollected}/${CONFIG.STAGE_COUNT}`;
+  scoreCountEl.textContent = game.score;
+}
+
+function paintResourceIcon(element, item) {
+  element.textContent = textGlyph(CONFIG.ITEM_LABEL[item]);
+  element.classList.add("game-glyph");
+  element.style.color = CONFIG.ITEM_COLOR[item];
+}
+
+function renderBoard(view = game, { matched = null, dropDistances = null,
+  heroFrom = null, monsterMovements = null,
+  attackTarget = null, attackWindup = false, heroHit = false, monsterAttackers = [] } = {}) {
+  const heroRow = view.playerRow;
+  const heroCol = view.playerCol;
+  const matchKeys = matched ? new Set(matched.flatMap(m => m.cells.map(coordKey))) : null;
+  const tileSize = (boardEl.clientWidth - (CONFIG.BOARD_COLS-1)*3) / CONFIG.BOARD_COLS;
+  const frag = document.createDocumentFragment();
+  for (let row = 0; row < CONFIG.BOARD_ROWS; row++) {
+    for (let col = 0; col < CONFIG.BOARD_COLS; col++) {
+      const tile = document.createElement("div");
+      tile.className = `tile ${view.dungeon.ground[row][col]}`;
+      tile.dataset.row = row;
+      tile.dataset.col = col;
+
+      const isHero = row === heroRow && col === heroCol;
+      const cellKey = `${row},${col}`;
+      if (matchKeys?.has(cellKey)) tile.classList.add("match-tile");
+      if (isHero) {
+        tile.classList.add("hero");
+        if (attackWindup && attackTarget) {
+          tile.classList.add("attack-windup");
+          tile.style.setProperty("--attack-x", `${(attackTarget[1]-col)*tileSize*.30}px`);
+          tile.style.setProperty("--attack-y", `${(attackTarget[0]-row)*tileSize*.30}px`);
+        }
+        if (heroFrom && (heroFrom[0] !== row || heroFrom[1] !== col)) {
+          tile.classList.add("hero-moving");
+          tile.style.setProperty("--hero-from-x", `${(heroFrom[1]-col)*(tileSize+3)}px`);
+          tile.style.setProperty("--hero-from-y", `${(heroFrom[0]-row)*(tileSize+3)}px`);
+        }
+      }
+      // Only walkable tiles receive heat. Never obscure monsters or walls.
+      // Count actual adjacent enemies so overlapping danger intensifies.
+      const monsterCount = isWalkable(view.dungeon, row, col)
+        ? adjacentMonsterCount(view, row, col) : 0;
+      if (monsterCount > 0 && !monsterAt(view, row, col)) {
+        tile.classList.add("heat");
+        tile.style.setProperty("--heat-alpha", dangerOpacity(monsterCount).toFixed(4));
+      }
+      if (isHero && heroHit) tile.classList.add("recent-hit");
+
+      const item = view.itemGrid[row][col];
+      if (item !== null) {
+        const resource = document.createElement("span");
+        resource.className = `resource resource-${item}`;
+        if (dropDistances && dropDistances[cellKey] > 0) {
+          tile.classList.add("fall-tile");
+          resource.classList.add("falling");
+          resource.style.setProperty("--drop-px", `${dropDistances[cellKey]*(tileSize+3)}px`);
+        }
+        paintResourceIcon(resource, item);
+        tile.appendChild(resource);
+      }
+
+      const isEntrance = row === view.dungeon.entrancePos[0] && col === view.dungeon.entrancePos[1];
+      const isExit = row === view.dungeon.exitPos[0] && col === view.dungeon.exitPos[1];
+      if (isEntrance || isExit) {
+        tile.classList.add(isEntrance ? "entrance-tile" : "exit-tile");
+        const isDoor = isEntrance ? view.stage === 1 : view.stage === CONFIG.STAGE_COUNT;
+        if (!isDoor) tile.classList.add("stairway-tile");
+        const label = isEntrance ? (isDoor ? "Enter" : "Up") : (isDoor ? "Exit" : "Down");
+        tile.title = label;
+        tile.setAttribute("aria-label", label);
+        const marker = document.createElement("span");
+        marker.className = "passage-mark";
+        marker.setAttribute("aria-hidden", "true");
+        const icon = document.createElement("span");
+        icon.className = "game-glyph";
+        icon.textContent = isEntrance ? GLYPHS.entrance : GLYPHS.exit;
+        marker.appendChild(icon);
+        tile.appendChild(marker);
+      }
+      if (keyIsVisible(view,row,col)) {
+        tile.classList.add("key-tile");
+        const key = document.createElement("span");
+        key.className = "key-mark";
+        key.textContent = view.stage === CONFIG.STAGE_COUNT ? GLYPHS.santa : GLYPHS.key;
+        tile.appendChild(key);
+      }
+      if (lumenIsVisible(view,row,col)) {
+        tile.classList.add("lumen-tile");
+        const stone=document.createElement("span");
+        stone.className="lumen-mark";
+        stone.setAttribute("aria-label", "Present");
+        stone.textContent = GLYPHS.present;
+        tile.appendChild(stone);
+      }
+      const monster = monsterAt(view,row,col);
+      if (monster) {
+        tile.classList.add("monster-tile", monster.type === "advanced" ? "warrior" : "guard");
+        if (attackWindup && attackTarget &&
+            row === attackTarget[0] && col === attackTarget[1])
+          tile.classList.add("attack-target");
+        if (monsterMovements) {
+          const movement = monsterMovements.find(m => m.to[0] === row && m.to[1] === col);
+          if (movement) {
+            tile.classList.add("monster-moving");
+            tile.style.setProperty("--monster-from-x", `${(movement.from[1]-col)*(tileSize+3)}px`);
+            tile.style.setProperty("--monster-from-y", `${(movement.from[0]-row)*(tileSize+3)}px`);
+          }
+        }
+        if (monsterAttackers.some(attacker => attacker.row === row && attacker.col === col)) {
+          tile.classList.add("monster-attacking");
+          tile.style.setProperty("--enemy-attack-x", `${(heroCol-col)*tileSize*.22}px`);
+          tile.style.setProperty("--enemy-attack-y", `${(heroRow-row)*tileSize*.22}px`);
+        }
+        if (monster.aggro) tile.classList.add("aggro");
+        if(monster.frozenTurns>0)tile.classList.add(monster.frozenTurns>=2 ? "frozen-dark" : "frozen-light");
+        const mark = document.createElement("span");
+        mark.className = "monster-mark";
+        const definition = monsterType(monster);
+        const letter = document.createElement("span");
+        letter.className = "monster-letter game-glyph";
+        letter.textContent = monster.type === "advanced" ? GLYPHS.warrior : GLYPHS.guard;
+        const health = document.createElement("span");
+        health.className = "hp-number game-glyph";
+        health.textContent = String(monster.hp);
+        health.setAttribute("aria-hidden", "true");
+        mark.setAttribute("aria-label", `${definition.name}, ${monster.hp} health`);
+        mark.append(letter, health);
+        tile.title=`${definition.name}: ${monster.hp} HP; ${definition.attack === "eight" ? "eight-way" : "cardinal"} attacks; ${monster.aggro ? "pursuing" : "wandering"}`;
+        tile.appendChild(mark);
+      }
+      if (isHero) {
+        const hero = document.createElement("span");
+        hero.className = "hero-mark";
+        hero.textContent = GLYPHS.hero;
+        tile.appendChild(hero);
+      }
+      frag.appendChild(tile);
+    }
+  }
+  boardEl.replaceChildren(frag);
+}
+
+function render() {
+  renderBoard();
+  renderHud();
+  renderResults();
+}
+
+function showMatchRewards(matches) {
+  matchFxEl.replaceChildren();
+  const cells = boardEl.children;
+  for (const match of matches) {
+    if(match.gained === 0)continue;
+    const positions = match.cells.map(([r,c]) => cells[r*CONFIG.BOARD_COLS+c]);
+    if (!positions.length) continue;
+    const centerX = positions.reduce((sum,tile) => sum+tile.offsetLeft+tile.offsetWidth/2,0)/positions.length;
+    const centerY = positions.reduce((sum,tile) => sum+tile.offsetTop+tile.offsetHeight/2,0)/positions.length;
+    const pop = document.createElement("span");
+    pop.className = "reward-pop";
+    pop.style.left = `${centerX}px`;
+    pop.style.top = `${centerY}px`;
+    pop.style.color = CONFIG.ITEM_COLOR[match.kind];
+    pop.textContent = `+${match.gained} ${textGlyph(CONFIG.ITEM_LABEL[match.kind])}`;
+    matchFxEl.appendChild(pop);
+  }
+}
+
+const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
+
+function showHeroBonusPopup(bonus) {
+  if (bonus <= 0) return;
+  const tile = boardEl.children[game.playerRow * CONFIG.BOARD_COLS + game.playerCol];
+  // During an attack replay the hero is still on the original tile.
+  const actualTile = boardEl.querySelector(".tile.hero") || tile;
+  if (!actualTile) return;
+  const pop = document.createElement("span");
+  pop.className = "reward-pop hero-bonus-pop";
+  pop.style.left = `${actualTile.offsetLeft + actualTile.offsetWidth / 2}px`;
+  pop.style.top = `${actualTile.offsetTop + actualTile.offsetHeight / 2}px`;
+  pop.textContent = `+${bonus} ${textGlyph(GLYPHS.attack)}`;
+  matchFxEl.appendChild(pop);
+}
+
+async function playCascadeAnimation(events) {
+  if (!events.length) { render(); renderSpellChoice(); return; }
+  const token = ++animationToken;
+  animating = true;
+  const isActive = () => token === animationToken;
+  const attackEvent = events.find(event => event.type === "attack");
+  // Keep the last presented HUD until this board replay finishes.
+  // Health and temporary attack bonuses still follow their visible effects.
+  spatulaBtn.disabled = true;
+  resultsEl.classList.add("hidden");
+
+  let enemiesReadyAt = 0;
+  for (const event of events) {
+    if (!isActive()) return;
+    switch (event.type) {
+      case "hero-movement":
+        renderBoard(event.after, {heroFrom: [event.before.playerRow, event.before.playerCol]});
+        await wait(170);
+        enemiesReadyAt = performance.now() + 500;
+        break;
+      case "attack":
+        renderBoard(event.before);
+        if (event.bonus > 0) {
+          showHeroBonusPopup(event.bonus);
+          await wait(390);
+          if (!isActive()) return;
+          matchFxEl.replaceChildren();
+        }
+        renderBoard(event.before, {attackWindup: true, attackTarget: event.target});
+        await wait(230);
+        if (!isActive()) return;
+        setAttackDisplay(0);
+        if (event.retaliationDamage) {
+          // Only a surviving defender can retaliate.
+          renderBoard(event.after, {
+            heroHit: true,
+            monsterAttackers: [{row: event.target[0], col: event.target[1]}],
+          });
+          renderHealth(event.after.hp);
+          flash("enemy-hit");
+          await wait(180);
+          if (!isActive()) return;
+        }
+        renderBoard(event.after, {
+          heroFrom: event.killed ? [event.before.playerRow, event.before.playerCol] : null,
+        });
+        renderHealth(event.after.hp);
+        if (event.killed) await wait(170);
+        enemiesReadyAt = performance.now() + 500;
+        break;
+      case "monster-movement":
+      case "enemy-hit": {
+        const delay = enemiesReadyAt - performance.now();
+        if (delay > 0) await wait(delay);
+        if (!isActive()) return;
+        if (event.type === "monster-movement") {
+          renderBoard(event.after, {monsterMovements: event.movements});
+          await wait(280);
+        } else {
+          renderBoard(event.after, {heroHit: true, monsterAttackers: event.attackers});
+          renderHealth(event.after.hp);
+          flash("enemy-hit");
+          await wait(180);
+        }
+        break;
+      }
+      case "summon":
+      case "blast":
+      case "teleport":
+        renderBoard(event.after);
+        await wait(200);
+        break;
+      default:
+        renderBoard(event.before, {matched: event.matches});
+        showMatchRewards(event.matches);
+        await wait(390);
+        if (!isActive()) return;
+        matchFxEl.replaceChildren();
+        renderBoard(event.after, {dropDistances: event.dropDistances});
+        renderHealth(event.after.hp);
+        if (attackEvent && event.source === "swap") setAttackDisplay(Math.max(0, event.wave - 1));
+        await wait(460);
+    }
+  }
+
+  if (!isActive()) return;
+  matchFxEl.replaceChildren();
+  animating = false;
+  render();
+  renderSpellChoice();
+}
+
+function flash(kind) {
+  flashEl.className = "";
+  void flashEl.offsetWidth;
+  flashEl.className = kind;
+}
+
+function tileFromEventTarget(target) {
+  const tile = target.closest?.(".tile");
+  if (!tile || !boardEl.contains(tile)) return null;
+  return { row: Number(tile.dataset.row), col: Number(tile.dataset.col) };
+}
+
+boardEl.addEventListener("pointerdown", (event) => {
+  if (animating || game.spellOffer || game.gameOver || game.gameWon) return;
+  const cell = tileFromEventTarget(event.target);
+  if (!cell) return;
+  pointerStart = {
+    ...cell,
+    x: event.clientX,
+    y: event.clientY,
+    pointerId: event.pointerId,
+  };
+  boardEl.setPointerCapture?.(event.pointerId);
+  event.preventDefault();
+});
+
+boardEl.addEventListener("pointerup", (event) => {
+  if (game.spellOffer || animating || !pointerStart || event.pointerId !== pointerStart.pointerId) return;
+  event.preventDefault();
+  const dx = event.clientX - pointerStart.x;
+  const dy = event.clientY - pointerStart.y;
+  const direction = swipeDirection(dx, dy);
+  const { row, col } = pointerStart;
+  pointerStart = null;
+  if (!direction) return;
+
+  const moved = tryMatchMove(game, row, col, direction);
+  if (moved && game.lastMoveStarved) flash("starving");
+  else if (!moved && game.lastMoveBlocked) flash("blocked");
+  else if (!moved) flash("invalid");
+  if (moved) { dismissFirstVisitBanner(); void playCascadeAnimation(game.animationEvents); }
+  else render();
+});
+
+boardEl.addEventListener("pointercancel", () => { pointerStart = null; });
+boardEl.addEventListener("contextmenu", (event) => event.preventDefault());
+const restartDialog = document.querySelector("#restart-dialog");
+newGameBtn.addEventListener("click", () => {
+  if (game.gameOver || game.gameWon) {
+    resetGame();
+    return;
+  }
+  restartDialog.returnValue = "cancel";
+  restartDialog.showModal();
+});
+restartDialog.addEventListener("close", () => {
+  if (restartDialog.returnValue === "restart") resetGame();
+});
+(function(){
+  const root=document.getElementById('help-dialog');
+  const guide=root;
+  const opener=document.getElementById('show-help');
+  const close=root.querySelector('#close-help');
+  const back=root.querySelector('#back');
+  const next=root.querySelector('#next');
+  const pages=Array.from(root.querySelectorAll('.help-page'));
+  const count=root.querySelector('#page-count');
+  const body=root.querySelector('#help-body');
+  const titles=['Story & how to play','Meet the characters','Match these resources','Find your way out'];
+  let page=0,start=null;
+  function show(index){
+    page=Math.max(0,Math.min(pages.length-1,index));
+    pages.forEach((panel,i)=>{panel.hidden=i!==page;});
+    count.textContent=(page+1)+' / '+pages.length;
+    root.querySelector('#guide-title').textContent=titles[page];
+    back.disabled=page===0;
+    next.textContent=page===pages.length-1?'Done':'Next →';
+    body.scrollTop=0;
+  }
+  function dismiss(){guide.close();opener.focus();}
+  opener.addEventListener('click',()=>{show(0);guide.showModal();});
+  close.addEventListener('click',dismiss);
+  back.addEventListener('click',()=>show(page-1));
+  next.addEventListener('click',()=>page===pages.length-1?dismiss():show(page+1));
+  guide.addEventListener('close',()=>{start=null;});
+  guide.addEventListener('keydown',event=>{
+    if(event.key==='ArrowRight'){event.preventDefault();show(page+1);}
+    if(event.key==='ArrowLeft'){event.preventDefault();show(page-1);}
+  });
+  body.addEventListener('pointerdown',event=>{
+    if(event.isPrimary===false || (event.button!==undefined && event.button!==0))return;
+    start={x:event.clientX,y:event.clientY,id:event.pointerId};
+  });
+  body.addEventListener('pointerup',event=>{
+    if(!start || event.pointerId!==start.id)return;
+    const dx=event.clientX-start.x,dy=event.clientY-start.y;start=null;
+    if(Math.abs(dx)>=45 && Math.abs(dx)>Math.abs(dy)*1.3)show(page+(dx<0?1:-1));
+  });
+  body.addEventListener('pointercancel',()=>{start=null;});
+  show(0);
+})();
+for (const icon of document.querySelectorAll("[data-glyph]")) {
+  icon.classList.add("game-glyph");
+  icon.textContent = textGlyph(GLYPHS[icon.dataset.glyph]);
+}
+for (const icon of document.querySelectorAll("[data-resource]")) {
+  paintResourceIcon(icon, icon.dataset.resource);
+}
+returnSpellsBtn.addEventListener("click",()=>{game.spellPanelHidden=false;renderSpellChoice();});
+spatulaBtn.addEventListener("click",()=>{
+  if(animating || !game || !activateSpatula(game))return;
+  pointerStart=null;
+  renderHud();renderSpellChoice();
+});
+
+async function initializeGame() {
+  const fontStatus = document.querySelector("#font-status");
+  try {
+    const sample = [...Object.values(GLYPHS), ...Object.values(CONFIG.ITEM_LABEL)].join("");
+    const loaded = await document.fonts.load('400 24px "Dungeon DejaVu"', sample);
+    if (!loaded.length) throw new Error("Bundled font was not loaded");
+    resetGame();
+    showFirstVisitBanner();
+    document.body.classList.remove("font-loading");
+    fontStatus.hidden = true;
+  } catch {
+    fontStatus.textContent = "The game font could not load. Keep the assets folder beside index.html and reopen the game.";
+  }
+}
+void initializeGame();
+
+  </script>
+</body>
+</html>
+
