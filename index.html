@@ -50,7 +50,8 @@ button { font: inherit; }
 
 #app {
   width: min(100vw, 520px);
-  min-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100svh;
   margin: 0 auto;
   padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
   display: flex;
@@ -106,7 +107,7 @@ button { font: inherit; }
 .icon-guide dt { display: grid; place-items: center; font-size: 16px; font-weight: 700; }
 .icon-guide dd { margin: 0; }
 
-#board-wrap { position: relative; width: 100%; }
+#board-wrap { position: relative; width: 100%; align-self: center; flex: none; --board-scale: 1; }
 #board {
   width: 100%;
   display: grid;
@@ -133,16 +134,16 @@ button { font: inherit; }
 .tile.floor:nth-child(11n + 1) { background: #304737; }
 .tile.wall { background: var(--wall); }
 .tile .resource {
-  font-size: clamp(19px, 6.7vw, 33px);
+  font-size: calc(clamp(19px, 6.7vw, 33px) * var(--board-scale, 1));
   font-weight: 700;
   line-height: 1;
   pointer-events: none;
 }
 .tile .resource.resource-health, .tile .resource.resource-gold {
-  font-size: clamp(18px, 6.3vw, 31px);
+  font-size: calc(clamp(18px, 6.3vw, 31px) * var(--board-scale, 1));
 }
 .tile .resource.resource-bombs, .tile .resource.resource-monster {
-  font-size: clamp(22px, 7.6vw, 38px);
+  font-size: calc(clamp(22px, 7.6vw, 38px) * var(--board-scale, 1));
 }
 .tile .resource.falling {
   position: relative;
@@ -159,7 +160,7 @@ button { font: inherit; }
 @keyframes match-pulse { 0% {transform:scale(1)} 50% {transform:scale(1.22)} 100% {transform:scale(1.05)} }
 #match-fx { position:absolute; inset:0; z-index:12; pointer-events:none; overflow:visible; }
 .reward-pop {
-  position:absolute; font-size:clamp(19px,5.8vw,29px); font-weight:900;
+  position:absolute; font-size: calc(clamp(19px,5.8vw,29px) * var(--board-scale, 1)); font-weight:900;
   white-space:nowrap; text-shadow: 0 2px 4px #08080a, 0 0 7px #08080a;
   animation: reward-float 390ms ease-out both;
 }
@@ -193,7 +194,7 @@ button { font: inherit; }
   place-items: center;
   pointer-events: none;
   z-index: 2;
-  font-size: clamp(23px, 7vw, 36px);
+  font-size: calc(clamp(23px, 7vw, 36px) * var(--board-scale, 1));
 }
 .tile.entrance-tile { background: var(--prompt-bg); border: 1px solid #9abdb3; }
 .tile.exit-tile { background: var(--prompt-bg); border: 1px solid var(--gold); }
@@ -232,7 +233,7 @@ button { font: inherit; }
 .tile .hero-mark {
   position:absolute; inset:0;
   display:grid; place-items:center;
-  font-size:clamp(24px,8vw,39px);
+  font-size: calc(clamp(24px,8vw,39px) * var(--board-scale, 1));
   font-weight:900; line-height:1;
   color:var(--text);
   text-shadow:0 1px 2px #111, 0 0 5px #111;
@@ -257,8 +258,8 @@ button { font: inherit; }
 .mobile-warning { color: #ff5b65; font-size: clamp(11px, 3vw, 14px); font-weight: 700; font-synthesis: weight; }
 .bottom-hud { min-height: 10px; }
 #version .feedback-link { display: block; color: var(--text); font-size: 11px; line-height: 1.5; min-height: 32px; padding: 6px 0; text-decoration: underline; }
-.tile .monster-mark, .tile .key-mark, .tile .lumen-mark { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: clamp(20px, 7vw, 33px); z-index: 3; pointer-events: none; }
-.tile .lumen-mark { color: var(--health); font-size: clamp(25px, 8vw, 40px); background: #fff; border:0; border-radius:3px; }
+.tile .monster-mark, .tile .key-mark, .tile .lumen-mark { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: calc(clamp(20px, 7vw, 33px) * var(--board-scale, 1)); z-index: 3; pointer-events: none; }
+.tile .lumen-mark { color: var(--health); font-size: calc(clamp(25px, 8vw, 40px) * var(--board-scale, 1)); background: #fff; border:0; border-radius:3px; }
 .tile.heat .key-mark {
   background: linear-gradient(rgba(185, 38, 66, var(--heat-alpha)), rgba(185, 38, 66, var(--heat-alpha))), var(--gold);
 }
@@ -430,17 +431,17 @@ button { font: inherit; }
 .tile .monster-mark { display: block; }
 .monster-letter {
   position: absolute; inset: 0; display: grid; place-items: center;
-  font-size: clamp(23px, 7.2vw, 37px); transform: translateY(-1px);
+  font-size: calc(clamp(23px, 7.2vw, 37px) * var(--board-scale, 1)); transform: translateY(-1px);
 }
-.tile.warrior .monster-letter { font-size: clamp(27px, 8.6vw, 44px); }
+.tile.warrior .monster-letter { font-size: calc(clamp(27px, 8.6vw, 44px) * var(--board-scale, 1)); }
 .hp-number {
   position: absolute; right: 2px; bottom: 1px;
-  font-size: clamp(9px, 2.7vw, 12px); line-height: 1;
+  font-size: calc(clamp(9px, 2.7vw, 12px) * var(--board-scale, 1)); line-height: 1;
 }
 [data-glyph="guard"] { color: var(--mint); }
 [data-glyph="warrior"] { color: var(--mint); font-size: 1.3em; }
 .tile .resource, .hero-mark, .key-mark, .lumen-mark { display: grid; place-items: center; }
-.tile .lumen-mark { font-size: clamp(23px, 7vw, 36px); }
+.tile .lumen-mark { font-size: calc(clamp(23px, 7vw, 36px) * var(--board-scale, 1)); }
 #font-status { margin: 24px; color: var(--text); }
 .font-loading #app { visibility: hidden; }
 
@@ -528,6 +529,8 @@ button { font: inherit; }
 .first-visit-banner button { min-height: 44px; padding: 6px 12px; border: 1px solid #527a59; border-radius: 7px; color: var(--text); background: #1d623f; cursor: pointer; }
 .first-visit-banner button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 .first-visit-banner #intro-help { background: transparent; padding: 0 8px; min-width: 36px; }
+
+.board-viewport-probe { position: fixed; top: 0; left: 0; width: 0; height: 100vh; height: 100svh; padding: 0; border: 0; visibility: hidden; pointer-events: none; }
   </style>
 </head>
 <body class="font-loading">
@@ -606,7 +609,7 @@ button { font: inherit; }
       <div id="spell-panel" class="results hidden" role="dialog" aria-modal="true" aria-label="Choose a spell"></div>
     </section>
 
-    <footer class="hud bottom-hud"><div id="version">Reset 4.18 · <strong class="mobile-warning">THIS GAME WORKS BEST ON MOBILE</strong><a class="feedback-link" href="mailto:andrewfbarton@gmail.com">Email Feedback</a></div></footer>
+    <footer class="hud bottom-hud"><div id="version">Reset 4.19 · <strong class="mobile-warning">THIS GAME WORKS BEST ON MOBILE</strong><a class="feedback-link" href="mailto:andrewfbarton@gmail.com">Email Feedback</a></div></footer>
   </main>
   <dialog id="restart-dialog" class="results-panel" aria-labelledby="restart-title" aria-describedby="restart-message">
     <h2 id="restart-title">New game</h2>
@@ -939,7 +942,7 @@ function matchSummary(state) {
 }
 
 function runData(state) {
-  return {version:"4.18",won:state.gameWon,completed:state.gameWon || state.gameOver,enemyTypes:{basic:"Guard",advanced:"Warrior"},magicThreshold:CONFIG.MAGIC_THRESHOLD,spellDefinitions:SPELLS,cookiesCollected:state.stats.resourcesCollected.gold,outcome:state.gameWon ? "rescued" : state.gameOverReason || "in-progress",
+  return {version:"4.19",won:state.gameWon,completed:state.gameWon || state.gameOver,enemyTypes:{basic:"Guard",advanced:"Warrior"},magicThreshold:CONFIG.MAGIC_THRESHOLD,spellDefinitions:SPELLS,cookiesCollected:state.stats.resourcesCollected.gold,outcome:state.gameWon ? "rescued" : state.gameOverReason || "in-progress",
     stage:state.stage,alarmActive:state.alarmActive,keyDiscovered:state.keyDiscovered,lumenDiscovered:state.lumenDiscovered,health:state.hp,resources:{...state.resources},score:scoreBreakdown(state),
     matches:matchSummary(state),stats:state.stats};
 }
@@ -971,7 +974,7 @@ function downloadRunData(state) {
   const link=document.createElement("a");
   const stamp=new Date().toISOString().replace(/[:.]/g,"-");
   link.href=url;
-  link.download=`dungeon-match3-v4.18-${state.gameWon ? "rescued" : state.gameOverReason || "run"}-${stamp}.json`;
+  link.download=`dungeon-match3-v4.19-${state.gameWon ? "rescued" : state.gameOverReason || "run"}-${stamp}.json`;
   try {
     document.body.appendChild(link);
     link.click();
@@ -2130,6 +2133,128 @@ let pointerStart = null;
 let animating = false;
 let animationToken = 0;
 
+// Presentation-only board fitting. The game model is never read or changed here.
+const BOARD_MIN_TILE_SIZE = 26;
+let boardFitReady = false;
+let boardFitPending = false;
+let boardFitFrame = 0;
+let boardViewportProbe = null;
+let fallbackViewportKey = "";
+let fallbackViewportHeight = 0;
+let promptReserveKey = "";
+let promptReserveHeight = 0;
+let boardFitMetrics = null;
+
+function calculateBoardFit(availableWidth, availableHeight, minimumTile = BOARD_MIN_TILE_SIZE) {
+  const width = Math.max(0, availableWidth);
+  const originalTile = Math.max(0, (width - 24) / 9);
+  const heightLimit = (availableHeight - 30) / 11;
+  const minimum = Math.min(minimumTile, originalTile);
+  const idealTile = Math.max(minimum, Math.min(originalTile, heightLimit));
+  // Integer board width keeps the existing clientWidth animation math aligned.
+  const boardWidth = idealTile >= originalTile ? width : Math.floor(9 * idealTile + 24);
+  const tile = Math.max(0, (boardWidth - 24) / 9);
+  return {
+    width: boardWidth, height: 11 * tile + 30, tile, originalTile,
+    scale: originalTile > 0 ? Math.min(1, tile / originalTile) : 1,
+    scrollFallback: heightLimit < minimum,
+  };
+}
+
+function stableBoardViewportHeight() {
+  const measured = boardViewportProbe.getBoundingClientRect().height;
+  if (window.CSS?.supports("height", "100svh")) return measured;
+  const current = Math.min(measured || window.innerHeight, window.innerHeight);
+  // Older touch browsers use the smallest observed height for this orientation
+  // and width, so opening/closing browser bars cannot repeatedly grow the board.
+  const key = `${document.documentElement.clientWidth}:${window.matchMedia("(orientation: portrait)").matches}`;
+  if (!window.matchMedia("(pointer: coarse)").matches) return current;
+  if (key !== fallbackViewportKey) {
+    fallbackViewportKey = key;
+    fallbackViewportHeight = current;
+  } else fallbackViewportHeight = Math.min(fallbackViewportHeight, current);
+  return fallbackViewportHeight;
+}
+
+function applyBoardFit() {
+  const app = document.querySelector("#app");
+  const appStyle = getComputedStyle(app);
+  const pixels = value => parseFloat(value) || 0;
+  const availableWidth = app.getBoundingClientRect().width -
+    pixels(appStyle.paddingLeft) - pixels(appStyle.paddingRight);
+  const viewportHeight = stableBoardViewportHeight();
+  const flow = Array.from(app.children).filter(element => {
+    const style = getComputedStyle(element);
+    return element.getClientRects().length && style.display !== "none" &&
+      style.position !== "absolute" && style.position !== "fixed";
+  });
+  const promptStyle = getComputedStyle(statusEl);
+  const promptKey = `${statusEl.getBoundingClientRect().width}:${promptStyle.font}:${promptStyle.lineHeight}`;
+  const lineHeight = pixels(promptStyle.lineHeight) || pixels(promptStyle.fontSize) * 1.25;
+  const normalPromptHeight = 2 * lineHeight + pixels(promptStyle.paddingTop) +
+    pixels(promptStyle.paddingBottom) + pixels(promptStyle.borderTopWidth) + pixels(promptStyle.borderBottomWidth);
+  const requiredPromptHeight = Math.max(normalPromptHeight, statusEl.getBoundingClientRect().height);
+  promptReserveHeight = promptKey === promptReserveKey ? Math.max(promptReserveHeight, requiredPromptHeight) : requiredPromptHeight;
+  promptReserveKey = promptKey;
+  let surroundingHeight = pixels(appStyle.paddingTop) + pixels(appStyle.paddingBottom) +
+    pixels(appStyle.rowGap) * Math.max(0, flow.length - 1);
+  const wrapper = document.querySelector("#board-wrap");
+  for (const element of flow) {
+    if (element === wrapper) continue;
+    const style = getComputedStyle(element);
+    surroundingHeight += (element === statusEl ? promptReserveHeight : element.getBoundingClientRect().height) +
+      pixels(style.marginTop) + pixels(style.marginBottom);
+  }
+  const availableHeight = viewportHeight - surroundingHeight;
+  const fit = calculateBoardFit(availableWidth, availableHeight);
+  // Pin width between safe points, even at scale 1, so CSS cannot resize it mid-swipe.
+  const cssWidth = `${fit.width}px`;
+  if (wrapper.style.width !== cssWidth) wrapper.style.width = cssWidth;
+  const scale = String(fit.scale);
+  if (wrapper.style.getPropertyValue("--board-scale") !== scale) wrapper.style.setProperty("--board-scale", scale);
+  const minHeight = `${viewportHeight}px`;
+  if (app.style.minHeight !== minHeight) app.style.minHeight = minHeight;
+  app.dataset.boardScrollFallback = String(fit.scrollFallback);
+  boardFitMetrics = { ...fit, availableWidth, availableHeight, viewportHeight, surroundingHeight, promptReserveHeight };
+}
+
+function flushBoardFit() {
+  if (!boardFitReady || !boardFitPending || boardFitFrame || animating || pointerStart) return;
+  boardFitFrame = window.requestAnimationFrame(() => {
+    boardFitFrame = 0;
+    if (animating || pointerStart) return;
+    boardFitPending = false;
+    applyBoardFit();
+  });
+}
+
+function requestBoardFit() {
+  boardFitPending = true;
+  flushBoardFit();
+}
+
+function initializeResponsiveBoard() {
+  // These guards also keep non-browser logic/DOM test environments supported.
+  if (boardFitReady || typeof window === "undefined" || typeof getComputedStyle !== "function") return;
+  boardViewportProbe = document.createElement("div");
+  boardViewportProbe.className = "board-viewport-probe";
+  boardViewportProbe.setAttribute("aria-hidden", "true");
+  document.body.appendChild(boardViewportProbe);
+  boardFitReady = true;
+  window.addEventListener("resize", requestBoardFit);
+  window.addEventListener("orientationchange", requestBoardFit);
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(requestBoardFit);
+    const app = document.querySelector("#app");
+    observer.observe(app);
+    // Exclude the board and out-of-flow dialogs to avoid a size feedback loop.
+    for (const selector of [".top-hud", ".stats-hud", "#status", "#return-spells", ".bottom-hud"])
+      observer.observe(document.querySelector(selector));
+  }
+  requestBoardFit();
+}
+
+
 function resetGame() {
   // Cancels a cascade replay if New game is pressed during an animation.
   animationToken++;
@@ -2216,6 +2341,7 @@ function renderResults() {
 }
 
 function renderSpellChoice() {
+  requestBoardFit();
   if(!game.spellOffer || game.gameOver || game.gameWon) {
     spellPanelEl.classList.add("hidden");returnSpellsBtn.hidden=true;return;
   }
@@ -2434,6 +2560,7 @@ function render() {
   renderBoard();
   renderHud();
   renderResults();
+  requestBoardFit();
 }
 
 function showMatchRewards(matches) {
@@ -2597,6 +2724,7 @@ boardEl.addEventListener("pointerup", (event) => {
   const direction = swipeDirection(dx, dy);
   const { row, col } = pointerStart;
   pointerStart = null;
+  flushBoardFit();
   if (!direction) return;
 
   const moved = tryMatchMove(game, row, col, direction);
@@ -2607,7 +2735,7 @@ boardEl.addEventListener("pointerup", (event) => {
   else render();
 });
 
-boardEl.addEventListener("pointercancel", () => { pointerStart = null; });
+boardEl.addEventListener("pointercancel", () => { pointerStart = null; flushBoardFit(); });
 boardEl.addEventListener("contextmenu", (event) => event.preventDefault());
 const restartDialog = document.querySelector("#restart-dialog");
 newGameBtn.addEventListener("click", () => {
@@ -2688,6 +2816,7 @@ async function initializeGame() {
     showFirstVisitBanner();
     document.body.classList.remove("font-loading");
     fontStatus.hidden = true;
+    initializeResponsiveBoard();
   } catch {
     fontStatus.textContent = "The game font could not load. Keep the assets folder beside index.html and reopen the game.";
   }
